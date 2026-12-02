@@ -184,6 +184,11 @@
           <label>Description <span class="kc-field-hint">what players read when they look at it</span>
             <textarea id="node-description" rows="3">{{editingNode.description}}</textarea>
           </label>
+          <div class="rk-node-sync" data-node-sync>
+            <button type="button" class="kc-browse-btn" data-action="pushNodeText" title="Copy this node's description into the effect text of the building it unlocks"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> <span data-sync-label="push">Copy to building</span></button>
+            <button type="button" class="kc-browse-btn" data-action="pullNodeText" title="Replace this description with the effect text of the building it unlocks"><i class="fa-solid fa-arrow-right-from-bracket fa-flip-horizontal" aria-hidden="true"></i> <span data-sync-label="pull">Copy from building</span></button>
+            <small class="rk-node-sync__hint" data-sync-hint></small>
+          </div>
           <label>Cost in research points
             <div class="kc-stepper">
               <button type="button" class="kc-icon" data-action="stepNumber" data-target="node-cost" data-step="-1" aria-label="One less"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>

@@ -19,7 +19,7 @@ import {
   MODULE_ID
 } from "./data.js";
 import { registerModuleWindow, unregisterModuleWindow, refreshAllKingdomApps } from "./kingdom.js";
-import { mountRichText } from "./rich-text.js";
+import { mountRichText, setRichTextValue } from "./rich-text.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -116,6 +116,8 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       saveNode: ResearchTreeApp.#onSaveNode,
       cancelNodeEdit: ResearchTreeApp.#onCancelNodeEdit,
       newBuildingFromNode: ResearchTreeApp.#onNewBuildingFromNode,
+      pushNodeText: ResearchTreeApp.#onPushNodeText,
+      pullNodeText: ResearchTreeApp.#onPullNodeText,
       newJobDomainFromNode: ResearchTreeApp.#onNewJobDomainFromNode,
       newRegion: ResearchTreeApp.#onNewRegion,
       newImage: ResearchTreeApp.#onNewImage,
@@ -336,8 +338,80 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Live preview, remembered sections and the unsaved-changes note in
    *  the side editors. */
+  /** The building picked in "Unlocks a building" right now (saved or not). */
+  #nodeSyncBuilding() {
+    const id = this.element?.querySelector("#node-grants-building")?.value;
+    return id ? getBuildings().find((b) => b.id === id) ?? null : null;
+  }
+
+  /** Keeps the copy buttons' labels in step with the building select. */
+  #wireNodeSync() {
+    const root = this.element;
+    const row = root.querySelector("[data-node-sync]");
+    const select = root.querySelector("#node-grants-building");
+    if (!row || !select) return;
+    const update = () => {
+      const b = this.#nodeSyncBuilding();
+      for (const btn of row.querySelectorAll("button")) btn.disabled = !b;
+      row.querySelector('[data-sync-label="push"]').textContent = b ? `Copy to ${b.name}` : "Copy to building";
+      row.querySelector('[data-sync-label="pull"]').textContent = b ? `Copy from ${b.name}` : "Copy from building";
+      row.querySelector("[data-sync-hint]").textContent = b ? "" : "Pick a building under \"What it unlocks\" to copy text to or from it.";
+    };
+    select.addEventListener("change", update);
+    update();
+  }
+
+  static async #onPushNodeText() {
+    if (!game.user.isGM) return;
+    const b = this.#nodeSyncBuilding();
+    const text = this.element.querySelector("#node-description")?.value.trim() ?? "";
+    if (!b) return;
+    if (!text) {
+      ui.notifications.warn("This node's description is empty, so there's nothing to copy.");
+      return;
+    }
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Copy to building" },
+      classes: ["pf2e-rk-dialog"],
+      content: `<p>Replace <strong>${foundry.utils.escapeHTML(b.name)}</strong>'s effect text with this node's description?</p><p>Its current text will be overwritten. Everything else about the building stays the same.</p>`,
+      rejectClose: false
+    }).catch(() => false);
+    if (!ok) return;
+    const buildings = getBuildings();
+    const target = buildings.find((x) => x.id === b.id);
+    if (!target) return;
+    target.effect = text;
+    await setBuildings(buildings);
+    refreshAllKingdomApps();
+    broadcastRefresh();
+    ui.notifications.info(`${b.name}'s effect text now matches this node.`);
+  }
+
+  static async #onPullNodeText() {
+    if (!game.user.isGM) return;
+    const b = this.#nodeSyncBuilding();
+    if (!b) return;
+    if (!b.effect?.trim()) {
+      ui.notifications.warn(`${b.name} has no effect text to copy.`);
+      return;
+    }
+    const field = this.element.querySelector("#node-description");
+    if (field?.value.trim()) {
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Copy from building" },
+        classes: ["pf2e-rk-dialog"],
+        content: `<p>Replace this node's description with <strong>${foundry.utils.escapeHTML(b.name)}</strong>'s effect text?</p><p>Nothing is saved until you press Save.</p>`,
+        rejectClose: false
+      }).catch(() => false);
+      if (!ok) return;
+    }
+    setRichTextValue(field, b.effect);
+    ui.notifications.info(`Copied ${b.name}'s text in. Press Save to keep it.`);
+  }
+
   #wireModernEditor() {
     const root = this.element;
+    this.#wireNodeSync();
     for (const det of root.querySelectorAll(".research-editor details[data-remember]")) {
       const key = det.dataset.remember;
       if (this.#openSections.has(key)) det.open = this.#openSections.get(key);

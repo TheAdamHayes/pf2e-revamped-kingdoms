@@ -6728,3 +6728,15 @@ span.event-choice__btn { cursor: default; }
   line-height: 1.35;
 }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-ladder__rule-hint:empty { display: none; }
+
+/* Research node editor: copy description to/from the unlocked building */
+.kingdom-app .rk-node-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 8px;
+}
+.kingdom-app .rk-node-sync button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kingdom-app .rk-node-sync__hint { flex-basis: 100%; opacity: 0.75; font-size: 0.85em; }
+.kingdom-app .rk-node-sync__hint:empty { display: none; }

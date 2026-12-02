@@ -2427,8 +2427,49 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     }).catch(() => false);
   }
 
-  /** Shows the last end-of-turn report again (from the turn badge). */
-  static #onShowTurnReport() {
+  /** The turn badge: players see the last report; the GM can also change
+   *  the turn number (e.g. back to 1 after testing). */
+  static async #onShowTurnReport() {
+    if (game.user.isGM) {
+      const current = getKingdomTurn();
+      const hasReport = !!getLastTurnReport()?.id;
+      const choice = await foundry.applications.api.DialogV2.wait({
+        window: { title: "Kingdom turn" },
+        classes: ["pf2e-rk-dialog"],
+        position: { width: 380 },
+        content: `<p>It's turn <strong>${current}</strong>. Set a different turn number, or look at the last turn's report.</p>
+          <label style="display:flex;align-items:center;gap:8px">Turn
+            <input type="number" name="turn" min="1" step="1" value="${current}" style="width:6em" autofocus>
+          </label>
+          <p class="hint" style="font-size:0.85em;opacity:0.8">Changing the number doesn't undo or replay anything. It just relabels the current turn and starts its report fresh from what the kingdom has now.</p>`,
+        buttons: [
+          {
+            action: "set",
+            label: "Set turn",
+            icon: "fa-solid fa-hourglass-half",
+            default: true,
+            callback: (event, button) => ({ action: "set", turn: parseInt(button.form.elements.turn.value, 10) })
+          },
+          ...(hasReport ? [{ action: "report", label: "Last turn's report", icon: "fa-solid fa-scroll", callback: () => ({ action: "report" }) }] : [])
+        ],
+        rejectClose: false
+      }).catch(() => null);
+      if (!choice) return;
+      if (choice.action === "set") {
+        const turn = choice.turn;
+        if (!Number.isFinite(turn) || turn < 1) {
+          ui.notifications.warn("The turn has to be a whole number, 1 or more.");
+          return;
+        }
+        if (turn === current) return;
+        await setKingdomTurn(turn);
+        await startNewBaseline();
+        ui.notifications.info(`It's now turn ${turn}.`);
+        refreshAllKingdomApps();
+        broadcastRefresh();
+        return;
+      }
+    }
     const report = getLastTurnReport();
     if (!report?.id) {
       ui.notifications.info("No turn has been ended yet.");

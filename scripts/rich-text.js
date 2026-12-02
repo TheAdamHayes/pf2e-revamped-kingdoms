@@ -544,3 +544,14 @@ export function animateRichText(root, { preview = false } = {}) {
     span.replaceChildren(sr, letters);
   }
 }
+
+/** Replaces the text in a field, whether or not it has the editor on it,
+ *  and fires "input" so unsaved-change tracking notices. */
+export function setRichTextValue(textarea, html) {
+  if (!textarea) return;
+  const clean = cleanHTML(toHTML(String(html ?? "")));
+  textarea.value = clean;
+  const area = textarea.previousElementSibling?.querySelector?.(".rk-rte__area");
+  if (area) area.innerHTML = clean;
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+}

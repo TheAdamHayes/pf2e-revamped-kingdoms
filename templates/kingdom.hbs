@@ -22,7 +22,7 @@
       {{/each}}
     </div>
 
-    <button type="button" class="turn-chip {{#if isGM}}turn-chip--gm{{/if}}" data-action="showTurnReport" title="See the report from the end of last turn">
+    <button type="button" class="turn-chip {{#if isGM}}turn-chip--gm{{/if}}" data-action="showTurnReport" title="{{#if isGM}}Change the turn number, or see last turn's report{{else}}See the report from the end of last turn{{/if}}">
       <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Turn {{kingdomTurn}}
     </button>
 
