@@ -39,6 +39,7 @@ import { rollInspiration } from "./inspiration.js";
 import { runBalanceUpdate } from "./balance-update.js";
 import { mountRichText } from "./rich-text.js";
 import { CHARTER_RULES } from "./income.js";
+import { LADDER_RULES, MERCHANT_CREDIT_LADDER } from "./merchant-credit.js";
 import { runPatchTool, undoLastPatch, hasPatchToUndo } from "./patches.js";
 import { runHealthCheck } from "./health.js";
 import {
@@ -312,6 +313,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     context.buildingCategoryNames = [...new Set(this.#buildings.map((b) => b.category).filter(Boolean))].sort();
     context.flagSuggestions = FLAG_SUGGESTIONS;
     context.charterRules = CHARTER_RULES;
+    context.ladderRules = LADDER_RULES;
     context.canUndoPatch = hasPatchToUndo();
     context.patchHistory = getPatchLog()
       .slice(-5)
@@ -1422,6 +1424,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       effectHigh: ladder[range.max] ?? "",
       effectLow: ladder[range.min] ?? "",
       ladder,
+      ladderRule: LADDER_RULES.some((r) => r.id === val("#faction-ladder-rule")) ? val("#faction-ladder-rule") : "",
       leaderName: val("#faction-leader-name"),
       leaderTitle: val("#faction-leader-title"),
       leaderPortrait: val("#faction-leader-portrait"),
@@ -1724,9 +1727,36 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** Put focus back on the active tab after a keyboard tab switch. */
   #focusTab = false;
 
+  /** The faction editor's "Automated ladder" select: shows what the rule
+   *  does, and fills any empty ladder steps with the matching text. */
+  #wireLadderRule(root) {
+    const select = root.querySelector("#faction-ladder-rule");
+    if (!select) return;
+    const hint = root.querySelector("#faction-ladder-rule-hint");
+    const showHint = (id) => {
+      if (hint) hint.textContent = id ? LADDER_RULES.find((r) => r.id === id)?.hint ?? "" : "";
+    };
+    showHint(select.dataset.value ?? "");
+    select.addEventListener("change", () => {
+      showHint(select.value);
+      if (select.value !== "merchant-credit") return;
+      let filled = 0;
+      for (const input of root.querySelectorAll(".ladder-input")) {
+        const text = MERCHANT_CREDIT_LADDER[input.dataset.step];
+        if (text && !input.value.trim()) {
+          input.value = text;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          filled += 1;
+        }
+      }
+      if (filled) ui.notifications.info(`Filled ${filled} empty ladder step${filled === 1 ? "" : "s"} with the Merchants' credit text. Steps you'd already written are kept.`);
+    });
+  }
+
   #wireLayout() {
     const root = this.element;
     mountRichText(root);
+    this.#wireLadderRule(root);
     this.#dirty = this.#startDirty;
     this.#startDirty = false;
     this.#updateSaveStatus();

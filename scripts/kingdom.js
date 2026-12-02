@@ -49,6 +49,7 @@ import {
 import { KingdomConfigApp } from "./kingdom-config.js";
 import { animateRichText } from "./rich-text.js";
 import { computeDistrictIncome } from "./income.js";
+import { applyCreditAtEndTurn } from "./merchant-credit.js";
 import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML, recordGmAdjustment } from "./turn-report.js";
 import {
   tierOf,
@@ -2179,11 +2180,17 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     for (const r of trade) incomeRows.push({ icon: "fa-ship", label: `Trade with ${r.name}`, value: r.total, unit: "KW", tone: "good" });
 
     kingdomState.kw += kingdomState.kwDelta + buildingIncome + storageIncome + tradeTotal;
+
+    // Automated ladders (Merchants' credit): ±1 KW, loans called in when
+    // in debt, and a line of credit that can waive the debt penalty.
+    const credit = applyCreditAtEndTurn(kingdomState, getFactions(), endingTurn);
+    for (const { section, ...row } of credit.rows) (section === "income" ? incomeRows : newsRows).push(row);
+    delete kingdomState.merchantDeal;
     await setKingdomState(kingdomState);
 
     // Ending a turn in debt upsets everyone: every faction in the kingdom
-    // drops one mood step.
-    if (kingdomState.kw < 0) {
+    // drops one mood step (unless the Merchants' line of credit covers it).
+    if (kingdomState.kw < 0 && !credit.waivePenalty) {
       const all = getFactions();
       let hit = 0;
       for (const f of all) {

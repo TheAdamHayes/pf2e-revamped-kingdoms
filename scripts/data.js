@@ -399,10 +399,22 @@ export const DEFAULT_FACTIONS = [
     portrait: "",
     happiness: 0,
     present: false,
-    effectHigh: "All shops receive a 10% discount (stacks).",
-    effectLow: "All actions from Quartermaster negated. Shop costs increased by 10%."
+    effectHigh: "All shops give a 10% discount (stacks). Once per turn, you may build one building for half its KW cost, rounded up (not Milestone Obelisks).",
+    effectLow: "Quartermaster actions don't work. Most shops refuse to sell to you.",
+    ladderRule: "merchant-credit",
+    ladder: {
+      3: "All shops give a 10% discount (stacks). Once per turn, you may build one building for half its KW cost, rounded up (not Milestone Obelisks).",
+      2: "Line of credit: you can end the turn up to 5 KW in debt without the debt mood penalty.",
+      1: "Gain 1 KW at the end of the turn.",
+      "-1": "Lose 1 KW at the end of the turn.",
+      "-2": "Calling in loans: if you end the turn in debt, lose 2 more KW.",
+      "-3": "Quartermaster actions don't work. Most shops refuse to sell to you."
+    }
   }
 ];
+
+/** The Merchants' credit ladder text (see merchant-credit.js for the rules). */
+export const MERCHANT_CREDIT_LADDER = { ...DEFAULT_FACTIONS.find((f) => f.id === "merchants").ladder };
 
 export const DEFAULT_KINGDOM_STATE = { kw: 10, kwDelta: 1 };
 

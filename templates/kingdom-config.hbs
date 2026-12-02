@@ -932,6 +932,12 @@
             <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-stairs"></i></span><span class="kc-section__text"><span class="kc-section__title">Mood ladder</span><span class="kc-section__desc">What happens at each happiness step</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
             <div class="kc-section__body kc-ladder">
               <p class="kc-section__note">Steps stack: at -2, the -1 line applies as well. Leave a step blank if nothing happens.</p>
+              <label class="kc-ladder__rule">Automated ladder
+                <select id="faction-ladder-rule" data-value="{{editingFaction.ladderRule}}">
+                  {{#each ladderRules}}<option value="{{this.id}}" title="{{this.hint}}">{{this.label}}</option>{{/each}}
+                </select>
+                <small class="kc-ladder__rule-hint" id="faction-ladder-rule-hint"></small>
+              </label>
               {{#each editingFaction.ladderInputs}}
                 <label class="kc-ladder__row kc-ladder__row--{{#if this.positive}}up{{else}}down{{/if}}" data-step="{{this.step}}">
                   <b>{{this.label}}</b>

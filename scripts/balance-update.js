@@ -29,6 +29,8 @@ import {
   OBELISK_BUILDINGS
 } from "./data.js";
 import { recordGmAdjustment } from "./turn-report.js";
+import { MERCHANT_CREDIT_LADDER } from "./merchant-credit.js";
+import { getFactions, setFactions } from "./data.js";
 
 const clone = (v) => foundry.utils.deepClone(v);
 
@@ -38,6 +40,8 @@ const MERCHANTS_GUILD_TEXT =
   "<ul><li>Whenever a district would produce KW, it instead produces an amount of KW at the start of the Kingdom Turn in accordance with this charter building's effect.</li>" +
   "<li>A district produces +1 KW at the start of the Kingdom Turn for each unique district with the [Civic] trait that is adjacent to it.</li></ul>";
 const norm = (s) => String(s ?? "").trim().toLowerCase();
+const findMerchants = (factions) =>
+  factions.find((f) => f.id === "merchants") ?? factions.find((f) => /merchant/i.test(f.name ?? "") && (f.tier ?? "main") === "main") ?? null;
 const defaultAbility = (domainId, title) =>
   clone(DEFAULT_DOMAINS.find((d) => d.id === domainId)?.abilities.find((a) => a.title === title));
 
@@ -211,6 +215,25 @@ export const BALANCE_CHANGES = [
     }
   },
   {
+    id: "merchant-credit",
+    defaultOn: true,
+    label: "Give the Merchants the credit ladder (automated)",
+    detail: "Replaces their mood ladder with the credit ladder and switches on its automation: ±1 KW, a 5 KW line of credit at +2, loans called in at -2, a half-price building at +3.",
+    available: () => !!findMerchants(getFactions()),
+    unavailableText: "No Merchants faction found in this world.",
+    async apply(log) {
+      const factions = getFactions();
+      const f = findMerchants(factions);
+      if (!f) return;
+      f.ladder = { ...MERCHANT_CREDIT_LADDER };
+      f.effectHigh = MERCHANT_CREDIT_LADDER[3];
+      f.effectLow = MERCHANT_CREDIT_LADDER["-3"];
+      f.ladderRule = "merchant-credit";
+      await setFactions(factions);
+      log.push(`${f.name}: credit ladder added and automated`);
+    }
+  },
+  {
     id: "obelisks",
     label: "Add Tier 3 and Tier 4 Milestone Obelisks (40 and 80 KW)",
     detail: "Each gives every player one more kingdom action, so your table's 4 and 5 actions are reachable.",
@@ -257,8 +280,8 @@ export async function runBalanceUpdate() {
   const rows = BALANCE_CHANGES.map((c) => {
     const ok = c.available ? c.available() : true;
     return `<label class="rk-balance-row${ok ? "" : " is-disabled"}">
-      <input type="checkbox" name="${c.id}" ${ok ? "checked" : "disabled"}>
-      <span><strong>${c.label}</strong>${c.detail ? `<small>${c.detail}</small>` : ""}${ok ? "" : "<small>Not available: your research tree already has nodes.</small>"}</span>
+      <input type="checkbox" name="${c.id}" ${!ok ? "disabled" : c.defaultOn ? "checked" : ""}>
+      <span><strong>${c.label}</strong>${c.detail ? `<small>${c.detail}</small>` : ""}${ok ? "" : `<small>Not available: ${c.unavailableText ?? "your research tree already has nodes."}</small>`}</span>
     </label>`;
   }).join("");
 
@@ -266,7 +289,7 @@ export async function runBalanceUpdate() {
     window: { title: "Apply the balance update" },
     classes: ["pf2e-rk-dialog", "rk-balance-dialog"],
     position: { width: 560 },
-    content: `<p>Tick the changes to apply to this world. Your own domains, buildings and events are kept; only the parts listed change.</p><p><em>Download a backup first if you might want to undo this.</em></p><div class="rk-balance-list">${rows}</div>`,
+    content: `<p>Tick the changes to apply to this world. Only the newest one starts ticked, so changes you've already applied aren't redone by accident. Your own domains, buildings and events are kept; only the parts listed change.</p><p><em>Download a backup first if you might want to undo this.</em></p><div class="rk-balance-list">${rows}</div>`,
     ok: {
       label: "Apply",
       icon: "fa-solid fa-scale-balanced",

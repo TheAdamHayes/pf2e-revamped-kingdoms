@@ -38,6 +38,7 @@ import {
   cssUrl,
   MODULE_ID
 } from "./data.js";
+import { halfPriceOffer, halfPriceEligible, halfPrice, markDealUsed, dealBadgeHTML } from "./merchant-credit.js";
 import { refreshAllKingdomApps, minimizeAllModuleWindows, restoreAllModuleWindows, openOrFocusKingdomApp } from "./kingdom.js";
 
 function broadcastRefresh() {
@@ -163,7 +164,7 @@ function pickHex(promptText) {
   });
 }
 
-function pickBuilding(buildings) {
+function pickBuilding(buildings, { dealFaction = null } = {}) {
   const factions = getFactions();
   const cards = buildings.map((b) => {
     const requiredFaction = b.requiresFactionId ? factions.find((f) => f.id === b.requiresFactionId) : null;
@@ -182,6 +183,7 @@ function pickBuilding(buildings) {
         <div class="pf2e-rk-bcard__name">${escapeHTML(b.name)}</div>
         <div class="pf2e-rk-bcard__meta">${b.cost} KW &middot; ${b.buildTime} turn(s)</div>
         ${badgeText ? `<div class="pf2e-rk-bcard__badge">${escapeHTML(badgeText)}</div>` : ""}
+        ${!unavailable && dealFaction && halfPriceEligible(b) ? `<div class="pf2e-rk-bcard__deal" title="Half price with ${escapeHTML(dealFaction.name)}"><i class="fa-solid fa-tags" aria-hidden="true"></i> Half price</div>` : ""}
       </div>`
     )
     .join("");
@@ -222,6 +224,7 @@ function pickBuilding(buildings) {
           <input type="checkbox" class="pf2e-rk-bpicker__toggle-input">
           Hide unavailable buildings
         </label>
+        ${dealFaction ? dealBadgeHTML(dealFaction) : ""}
         <div class="pf2e-rk-bpicker__grid">
           ${cardHtml}
         </div>
@@ -877,7 +880,8 @@ export async function buildDistrict({ ignoreCost = false } = {}) {
       return;
     }
 
-    const buildingId = await pickBuilding(buildings);
+    const dealFaction = ignoreCost ? null : halfPriceOffer();
+    const buildingId = await pickBuilding(buildings, { dealFaction });
     if (!buildingId) return;
     const building = buildings.find((b) => b.id === buildingId);
     if (!building) return;
@@ -923,7 +927,23 @@ export async function buildDistrict({ ignoreCost = false } = {}) {
     // Counts existing copies of this exact building already placed
     // anywhere, times its own per-copy increment (0 for most buildings).
     const existingCopies = placed.filter((p) => p.buildingId === building.id).length;
-    const actualCost = building.cost + existingCopies * (building.escalationPerCopy ?? 0);
+    const fullCost = building.cost + existingCopies * (building.escalationPerCopy ?? 0);
+    let actualCost = fullCost;
+
+    // Merchants at +3: once per turn, one building at half price. Asked
+    // rather than automatic, so players can save it for something big.
+    let useDeal = false;
+    if (!ignoreCost && dealFaction && halfPriceEligible(building) && halfPrice(fullCost) < fullCost) {
+      useDeal = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Half-price deal" },
+        classes: ["pf2e-rk-dialog"],
+        content: `<p><strong>${escapeHTML(dealFaction.name)}</strong> will let you build <strong>${escapeHTML(building.name)}</strong> for <strong>${halfPrice(fullCost)} KW</strong> instead of ${fullCost} KW.</p><p>You get this once per kingdom turn. Use it now?</p>`,
+        yes: { label: `Use it: ${halfPrice(fullCost)} KW`, icon: "fa-solid fa-tags" },
+        no: { label: `Save it: pay ${fullCost} KW` },
+        rejectClose: false
+      }).catch(() => false);
+      if (useDeal) actualCost = halfPrice(fullCost);
+    }
 
     if (!ignoreCost) {
       const kingdomState = getKingdomState();
@@ -934,6 +954,7 @@ export async function buildDistrict({ ignoreCost = false } = {}) {
         return;
       }
       kingdomState.kw -= actualCost;
+      if (useDeal) markDealUsed(kingdomState, { name: building.name, saved: fullCost - actualCost });
       await setKingdomState(kingdomState);
     }
 
@@ -981,7 +1002,7 @@ export async function buildDistrict({ ignoreCost = false } = {}) {
     }
 
     ui.notifications.info(
-      `${building.name} built${ignoreCost ? " (cost ignored)" : ` for ${actualCost} KW`}.` +
+      `${building.name} built${ignoreCost ? " (cost ignored)" : ` for ${actualCost} KW${useDeal ? " (half price, thanks to the Merchants)" : ""}`}.` +
         (building.buildTime > 0 ? ` Ready in ${building.buildTime} kingdom turn(s).` : "")
     );
     refreshAllKingdomApps();

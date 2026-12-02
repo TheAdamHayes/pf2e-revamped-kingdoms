@@ -45,6 +45,7 @@ import { computeDistrictIncome } from "./income.js";
 import { planPatch, savePlan } from "./patches.js";
 import { cleanHTML } from "./rich-text.js";
 import { getSeenReportId, setSeenReportId } from "./turn-report.js";
+import { applyCreditAtEndTurn, halfPrice, halfPriceEligible, CREDIT_LIMIT, LOAN_CALL } from "./merchant-credit.js";
 
 const KNOWN_INTERACTIONS = new Set([
   "generic", "set-taxes", "levy-taxes", "issue-subsidy", "wartime-efforts", "address-populace", "expedite-labour",
@@ -390,6 +391,41 @@ export async function systemTest() {
       if (getTurnBaseline()?.turn !== turnBefore + 1) throw new Error("The next turn's starting snapshot wasn't taken.");
       pass("End Turn", "End Turn moves the turn on, applies the debt penalty, writes the report and starts the next turn's snapshot.");
     });
+
+    // 6. The Merchants' credit ladder: the rules on their own, then a real
+    //    End Turn with the Merchants unhappy and the treasury in debt.
+    await step("Merchants' credit", async () => {
+      const m = (happiness) => [{ id: "t", name: "Test Merchants", present: true, tier: "main", happiness, ladderRule: "merchant-credit" }];
+      const run = (kw, h) => {
+        const st = { kw };
+        return { st, r: applyCreditAtEndTurn(st, m(h), -999) };
+      };
+      let t = run(-3, 2);
+      if (t.st.kw !== -2 || !t.r.waivePenalty) throw new Error(`At +2 and 3 KW in debt, expected +1 KW and no penalty; got ${t.st.kw} KW, penalty ${t.r.waivePenalty ? "waived" : "applied"}.`);
+      t = run(-(CREDIT_LIMIT + 3), 3);
+      if (t.r.waivePenalty) throw new Error("Debt past the credit limit should still cost mood.");
+      t = run(-1, -2);
+      if (t.st.kw !== -1 - 1 - LOAN_CALL) throw new Error(`At -2 in debt, expected -1 and -${LOAN_CALL} KW; ended at ${t.st.kw}.`);
+      t = run(4, -2);
+      if (t.st.kw !== 3) throw new Error("At -2 but not in debt, only the -1 KW should apply.");
+      t = run(0, 0);
+      if (t.st.kw !== 0 || t.r.rows.length) throw new Error("At 0 mood nothing should happen.");
+      if (halfPrice(7) !== 4 || halfPrice(10) !== 5) throw new Error("Half price should round up (7 → 4, 10 → 5).");
+      if (halfPriceEligible({ name: "Milestone Obelisk", grantsBonusActionSlot: true })) throw new Error("Milestone Obelisks shouldn't get the half-price deal.");
+
+      const factions = getFactions();
+      const f = factions[0];
+      for (const x of factions) x.ladderRule = "";
+      f.present = true;
+      f.happiness = -2;
+      f.ladderRule = "merchant-credit";
+      await setFactions(factions);
+      await setKingdomState({ ...getKingdomState(), kw: -20, kwDelta: 0 });
+      await api.endTurnForTest();
+      const report = getLastTurnReport();
+      if (!report.sections?.some((s) => s.rows?.some((r) => /called in a loan/i.test(r.label)))) throw new Error("End Turn didn't call in the Merchants' loan.");
+      pass("Merchants' credit", "±1 KW, the line of credit, its limit, loans called in, half price rounding and the Obelisk exclusion all work, and End Turn uses them.");
+    });
   } finally {
     Hooks.off("createChatMessage", hookId);
     // Put everything back.
@@ -428,7 +464,7 @@ export async function runHealthCheck() {
     classes: ["pf2e-rk-dialog", "rk-health-dialog"],
     position: { width: 560 },
     content: `<p><strong>Content check</strong> reads your whole kingdom and lists anything broken or unreachable. It changes nothing.</p>
-      <p><strong>Full test</strong> also plays a short automatic turn: windows, income, patches, the text editor and End Turn. It takes a backup first and puts everything back afterwards.</p>
+      <p><strong>Full test</strong> also plays a short automatic turn: windows, income, patches, the text editor, End Turn and the Merchants' credit ladder. It takes a backup first and puts everything back afterwards.</p>
       ${others ? `<p class="rk-health-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${others} player${others === 1 ? " is" : "s are"} logged in. They'd see the test turn for a few seconds. Run the full test when they're offline.</p>` : ""}`,
     buttons: [
       { action: "content", label: "Content check", icon: "fa-solid fa-list-check", default: true },
