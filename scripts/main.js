@@ -8,6 +8,7 @@ import {
 import { KingdomConfigApp } from "./kingdom-config.js";
 import { ResearchTreeApp, refreshAllResearchApps } from "./research.js";
 import { ensureTurnBaseline } from "./turn-report.js";
+import { animateRichText } from "./rich-text.js";
 import {
     registerSettings,
     MODULE_ID,
@@ -281,6 +282,10 @@ Hooks.once("init", () => {
         getSnapshot: buildFullSnapshot
     };
 });
+
+// Wavy and shaky text in chat cards (event results, research unlocks).
+Hooks.on("renderChatMessageHTML", (message, html) => animateRichText(html));
+Hooks.on("renderChatMessage", (message, html) => animateRichText(html?.[0] ?? html));
 
 Hooks.once("ready", () => {
     // When the GM publishes edits from the Kingdom Configuration app, every

@@ -47,6 +47,7 @@ import {
   setLastTurnReport
 } from "./data.js";
 import { KingdomConfigApp } from "./kingdom-config.js";
+import { animateRichText } from "./rich-text.js";
 import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML } from "./turn-report.js";
 import {
   tierOf,
@@ -850,6 +851,9 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#wireWizardInputs();
     this.#wireStatBadge();
 
+    // Wavy and shaky text in event and ability text.
+    animateRichText(this.element);
+
     // A turn has just ended: show what happened, then move on to Decide.
     maybeShowTurnReport(this.element, () => this.#switchTab("decide"));
 
@@ -1058,6 +1062,7 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     statusEl.textContent = available ? "Available" : "Not yet available";
     statusEl.className = `building-card__status ${available ? "building-card__status--yes" : "building-card__status--no"}`;
     root.querySelector("#building-detail-effect").innerHTML = building.effect ?? "";
+    animateRichText(root.querySelector("#building-detail-effect"));
 
     // Only need to actually toggle if it's currently closed — clicking a
     // different card while the modal is already open should just swap

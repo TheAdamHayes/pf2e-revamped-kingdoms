@@ -129,7 +129,7 @@
                         <label>Name<input type="text" class="ability-title kc-card__source" placeholder="Collect Taxes" value="{{this.title}}"></label>
                         <label>Actions <span class="kc-field-hint">e.g. 1, or 2,3</span><input type="text" class="ability-costs" placeholder="1" value="{{this.costsJoined}}"></label>
                       </div>
-                      <label>Description <span class="kc-field-hint">basic HTML works: &lt;p&gt;, &lt;ul&gt;&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;</span>
+                      <label>Description
                         <textarea class="ability-description" rows="4">{{this.description}}</textarea>
                       </label>
                       <div class="kc-grid-3 ability-effects">
@@ -310,7 +310,7 @@
                 </div>
               </div>
               <div data-event-type-section="single,petition" {{#unless editingEvent.isSingleOrPetition}}hidden{{/unless}}>
-                <label>Text <span class="kc-field-hint">basic HTML works. For a petition, say what they're asking for.</span>
+                <label>Text <span class="kc-field-hint">for a petition, say what they're asking for</span>
                   <textarea id="event-body" rows="7">{{editingEvent.body}}</textarea>
                 </label>
               </div>
@@ -624,7 +624,7 @@
               <label>Traits <span class="kc-field-hint">separate with commas</span>
                 <input type="text" id="building-traits" value="{{editingBuilding.traitsJoined}}" placeholder="Housing, Settlers">
               </label>
-              <label>Effect <span class="kc-field-hint">basic HTML works</span>
+              <label>Effect
                 <textarea id="building-effect" rows="6">{{editingBuilding.effect}}</textarea>
               </label>
             </div>
@@ -943,7 +943,7 @@
                 <label>Name <span class="kc-field-hint">blank means no favour</span><input type="text" id="faction-favour-title" value="{{editingFaction.favourTitle}}" placeholder="Hunting Party"></label>
                 <label>Actions<input type="text" id="faction-favour-costs" value="{{editingFaction.favourCostsJoined}}" placeholder="1"></label>
               </div>
-              <label>What it does <span class="kc-field-hint">basic HTML works</span>
+              <label>What it does
                 <textarea id="faction-favour-desc" rows="3">{{editingFaction.favourDescription}}</textarea>
               </label>
             </div>
@@ -1087,7 +1087,7 @@
           <label>Name<input type="text" class="ability-title kc-card__source" placeholder="Collect Taxes"></label>
           <label>Actions <span class="kc-field-hint">e.g. 1, or 2,3</span><input type="text" class="ability-costs" placeholder="1"></label>
         </div>
-        <label>Description <span class="kc-field-hint">basic HTML works: &lt;p&gt;, &lt;ul&gt;&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;</span>
+        <label>Description
           <textarea class="ability-description" rows="4"></textarea>
         </label>
         <div class="kc-grid-3 ability-effects">

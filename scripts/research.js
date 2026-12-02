@@ -19,6 +19,7 @@ import {
   MODULE_ID
 } from "./data.js";
 import { registerModuleWindow, unregisterModuleWindow, refreshAllKingdomApps } from "./kingdom.js";
+import { mountRichText } from "./rich-text.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -324,6 +325,7 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (el && disp) el.addEventListener("input", () => { disp.textContent = `${el.value}%`; });
     }
 
+    mountRichText(this.element);
     this.#wireModernEditor();
 
     if (!game.user.isGM) this.#editMode = false;

@@ -36,6 +36,7 @@ import {
 import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, openOrFocusKingdomApp } from "./kingdom.js";
 import { rollInspiration } from "./inspiration.js";
 import { runBalanceUpdate } from "./balance-update.js";
+import { mountRichText } from "./rich-text.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -1705,6 +1706,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   #wireLayout() {
     const root = this.element;
+    mountRichText(root);
     this.#dirty = this.#startDirty;
     this.#startDirty = false;
     this.#updateSaveStatus();
@@ -1873,6 +1875,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   #afterAddRow(row) {
     if (!row) return;
+    mountRichText(row);
     this.#markDirty();
     row.classList.add("kc-flash");
     row.scrollIntoView({ block: "nearest", behavior: "smooth" });

@@ -6445,3 +6445,219 @@ span.event-choice__btn { cursor: default; }
 .rk-balance-dialog .rk-balance-row span { display: flex; flex-direction: column; gap: 2px; }
 .rk-balance-dialog .rk-balance-row small { opacity: 0.75; }
 .rk-balance-dialog .rk-balance-row.is-disabled { opacity: 0.55; cursor: default; }
+
+/* ==========================================================================
+   Rich text editor (long text fields in Configuration and the Research Tree)
+   ========================================================================== */
+.kingdom-app .rk-rte-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--kc-muted);
+}
+.kingdom-app .rk-rte-field__label .kc-field-hint { display: block; margin-top: 1px; }
+.kingdom-app .rk-rte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: var(--kc-radius-sm);
+  background: var(--kc-bg);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.kingdom-app .rk-rte:focus-within { border-color: var(--kc-accent); box-shadow: 0 0 0 3px rgba(232, 182, 81, 0.18); }
+.kingdom-app .rk-rte__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--kc-border);
+  background: var(--kc-surface);
+  border-radius: var(--kc-radius-sm) var(--kc-radius-sm) 0 0;
+}
+.kingdom-app .rk-rte__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 30px;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kc-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  justify-content: center;
+}
+.kingdom-app .rk-rte__btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--kc-text); }
+.kingdom-app .rk-rte__btn:is([aria-pressed="true"], .is-on, [aria-expanded="true"]) {
+  background: var(--kc-accent-dim);
+  border-color: rgba(232, 182, 81, 0.45);
+  color: var(--kc-accent);
+}
+.kingdom-app .rk-rte__btn[data-rte-action="fx"] { color: var(--kc-accent); }
+.kingdom-app .rk-rte__btn:focus-visible { outline: none; box-shadow: var(--kc-focus); }
+.kingdom-app .rk-rte__sep { width: 1px; height: 18px; margin: 0 4px; background: var(--kc-border-strong); }
+.kingdom-app .rk-rte__area {
+  padding: 10px 12px;
+  max-height: 420px;
+  overflow-y: auto;
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  outline: none;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+.kingdom-app .rk-rte__area:empty::before { content: "Start writing…"; color: var(--kc-faint); font-style: italic; }
+.kingdom-app .rk-rte__area > :first-child { margin-top: 0; }
+.kingdom-app .rk-rte__area > :last-child { margin-bottom: 0; }
+.kingdom-app .rk-rte__area p { margin: 0 0 0.6em; }
+.kingdom-app .rk-rte__area h3 { margin: 0.4em 0 0.3em; border: none; font-family: var(--font-display); font-size: 1.25em; font-weight: 400; color: var(--kc-accent); }
+.kingdom-app .rk-rte__area blockquote { margin: 0.4em 0; padding: 0.2em 0 0.2em 12px; border-left: 3px solid var(--kc-accent); color: var(--kc-muted); font-style: italic; }
+.kingdom-app .rk-rte__area ul, .kingdom-app .rk-rte__area ol { margin: 0.3em 0 0.6em; padding-left: 1.4em; }
+.kingdom-app .rk-rte__area a { color: #8ec5ff; text-decoration: underline; }
+.kingdom-app .rk-rte__area table { border-collapse: collapse; margin: 0.4em 0; }
+.kingdom-app .rk-rte__area :is(th, td) { border: 1px solid var(--kc-border-strong); padding: 3px 8px; }
+.kingdom-app .rk-rte__source {
+  min-height: 140px;
+  border: none !important;
+  border-radius: 0 0 var(--kc-radius-sm) var(--kc-radius-sm) !important;
+  font-family: ui-monospace, Consolas, monospace !important;
+  font-size: 13px !important;
+}
+.kingdom-app .rk-rte.is-html .rk-rte__btn:not([data-rte-action="html"]) { opacity: 0.35; pointer-events: none; }
+
+/* In the editor, moving effects stay still and get a dotted underline,
+   so you can see where they are and still edit the words easily. */
+.kingdom-app .rk-rte__area :is(.rk-fx-wave, .rk-fx-shake) {
+  text-decoration: underline dotted var(--kc-accent);
+  text-underline-offset: 3px;
+}
+
+.kingdom-app .rk-rte__menu {
+  position: absolute;
+  top: 40px;
+  z-index: 20;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: var(--kc-radius);
+  background: var(--kc-surface-2);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.kingdom-app .rk-rte__menu[data-empty]::before {
+  content: "Select some words first, then pick an effect.";
+  padding: 4px 8px 6px;
+  font-size: 12px;
+  color: var(--kc-faint);
+}
+.kingdom-app .rk-rte__fx {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.kingdom-app .rk-rte__fx:is(:hover, :focus-visible) { background: var(--kc-accent-dim); outline: none; }
+.kingdom-app .rk-rte__fx > i { grid-row: span 2; color: var(--kc-accent); text-align: center; }
+.kingdom-app .rk-rte__fx .rk-fx-preview { font-size: 15px; font-weight: 700; }
+.kingdom-app .rk-rte__fx small { font-size: 11.5px; color: var(--kc-faint); }
+
+/* ==========================================================================
+   Text effects — used anywhere saved text is shown (event screen, domain
+   cards, building details, chat). Not scoped, so chat cards get them too.
+   ========================================================================== */
+.rk-fx-sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.rk-fx-wave .rk-fx-ch {
+  display: inline-block;
+  animation: rk-fx-wave 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.09s);
+}
+@keyframes rk-fx-wave {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.22em); }
+}
+.rk-fx-shake .rk-fx-ch {
+  display: inline-block;
+  animation: rk-fx-shake 0.32s steps(2, jump-none) infinite;
+  animation-delay: calc(var(--i, 0) * -0.07s);
+}
+@keyframes rk-fx-shake {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(0.04em, -0.05em) rotate(-3deg); }
+  50% { transform: translate(-0.05em, 0.03em) rotate(2deg); }
+  75% { transform: translate(0.03em, 0.05em) rotate(-1deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+.rk-fx-glow {
+  text-shadow: 0 0 0.35em rgba(255, 196, 64, 0.85), 0 0 0.8em rgba(255, 170, 40, 0.45);
+  animation: rk-fx-glow 2.6s ease-in-out infinite;
+}
+@keyframes rk-fx-glow {
+  50% { text-shadow: 0 0 0.15em rgba(255, 196, 64, 0.5), 0 0 0.4em rgba(255, 170, 40, 0.2); }
+}
+.rk-fx-arcane {
+  background: linear-gradient(90deg, #b07cff, #5fc8ff, #ff7ad9, #b07cff);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  animation: rk-fx-arcane 4s linear infinite;
+}
+@keyframes rk-fx-arcane { to { background-position: 300% 0; } }
+.rk-fx-ominous {
+  color: #c0392b;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 0.3em rgba(120, 0, 0, 0.55);
+  animation: rk-fx-ominous 3.2s ease-in-out infinite;
+}
+@keyframes rk-fx-ominous { 50% { text-shadow: 0 0 0.6em rgba(170, 0, 0, 0.8); color: #e04a3a; } }
+.rk-fx-whisper { font-style: italic; font-size: 0.88em; letter-spacing: 0.05em; opacity: 0.72; }
+.rk-fx-shout { text-transform: uppercase; font-weight: 800; letter-spacing: 0.06em; font-size: 1.06em; }
+.rk-fx-mark {
+  background: linear-gradient(transparent 52%, rgba(232, 182, 81, 0.55) 52%, rgba(232, 182, 81, 0.55) 92%, transparent 92%);
+  padding: 0 0.12em;
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-fx-wave .rk-fx-ch, .rk-fx-shake .rk-fx-ch, .rk-fx-glow, .rk-fx-arcane, .rk-fx-ominous { animation: none !important; }
+}
+/* Sections let the effects menu hang outside them */
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-section { overflow: visible; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-section > summary { border-radius: var(--kc-radius) var(--kc-radius) 0 0; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-section:not([open]) > summary { border-radius: var(--kc-radius); }
+.kingdom-app .rk-rte__fx .rk-fx-preview, .kingdom-app .rk-rte__fx small { justify-self: start; }
