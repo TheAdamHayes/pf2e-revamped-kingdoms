@@ -48,7 +48,8 @@ import {
 } from "./data.js";
 import { KingdomConfigApp } from "./kingdom-config.js";
 import { animateRichText } from "./rich-text.js";
-import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML } from "./turn-report.js";
+import { computeDistrictIncome } from "./income.js";
+import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML, recordGmAdjustment } from "./turn-report.js";
 import {
   tierOf,
   clampHappiness,
@@ -179,6 +180,12 @@ export function minimizeAllModuleWindows() {
 
 export function restoreAllModuleWindows() {
   for (const app of openWindows) app.maximize?.();
+}
+
+function stripTags(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html ?? "";
+  return d.textContent.trim();
 }
 
 function broadcastRefresh() {
@@ -573,19 +580,10 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     const buildingDefs = getBuildings();
     const placedBuildings = getPlacedBuildings();
 
-    const defsById = new Map(buildingDefs.map((b) => [b.id, b]));
-    const completedByBuildingId = new Map();
-    for (const p of placedBuildings) {
-      if ((p.turnsRemaining ?? 0) > 0) continue;
-      const def = defsById.get(p.buildingId);
-      if (!def || !def.kwPerTurn) continue;
-      const entry = completedByBuildingId.get(def.id) ?? { name: def.name, count: 0, total: 0 };
-      entry.count += 1;
-      entry.total += def.kwPerTurn;
-      completedByBuildingId.set(def.id, entry);
-    }
-    const buildingIncomeBreakdown = [...completedByBuildingId.values()];
-    const buildingIncome = buildingIncomeBreakdown.reduce((sum, b) => sum + b.total, 0);
+    // Charter rules (Merchants Guild) are applied in computeDistrictIncome.
+    const districtIncome = computeDistrictIncome({ placed: placedBuildings, defs: buildingDefs });
+    const buildingIncomeBreakdown = districtIncome.rows;
+    const buildingIncome = districtIncome.total;
 
     const resolveState = getResolveState();
     const resolveEntries = resolveState.entries.map((entry, i) => ({
@@ -1016,6 +1014,8 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     const root = this.element;
     const kw = Number(root.querySelector("#kw-input")?.value);
     const kwDelta = Number(root.querySelector("#kw-delta-input")?.value);
+    const before = Number(getKingdomState().kw) || 0;
+    if (Number.isFinite(kw)) await recordGmAdjustment(kw - before);
     await setKingdomState({
       kw: Number.isFinite(kw) ? kw : 0,
       kwDelta: Number.isFinite(kwDelta) ? kwDelta : 0
@@ -2126,18 +2126,10 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     const incomeRows = [];
     const newsRows = [];
 
-    // Income from finished buildings, grouped by building for the report.
-    const byBuilding = new Map();
-    for (const p of placed) {
-      if ((p.turnsRemaining ?? 0) > 0) continue;
-      const def = defsById.get(p.buildingId);
-      if (!def?.kwPerTurn) continue;
-      const row = byBuilding.get(def.id) ?? { name: def.name, count: 0, total: 0 };
-      row.count += 1;
-      row.total += def.kwPerTurn;
-      byBuilding.set(def.id, row);
-    }
-    const buildingIncome = [...byBuilding.values()].reduce((sum, r) => sum + r.total, 0);
+    // Income from finished buildings, grouped by building for the report
+    // (charter districts listed one by one with their neighbour count).
+    const districtIncome = computeDistrictIncome({ placed, defs: buildingDefs });
+    const buildingIncome = districtIncome.total;
 
     // Storage buildings (Bank, or anything else given storageCapacity)
     // pay their bonus each turn they're kept completely full — actually
@@ -2155,14 +2147,37 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     if (kingdomState.kwDelta) {
       incomeRows.push({ icon: "fa-scale-balanced", label: "Regular income and upkeep", value: kingdomState.kwDelta, unit: "KW", tone: kingdomState.kwDelta > 0 ? "good" : "bad" });
     }
-    for (const r of byBuilding.values()) {
-      incomeRows.push({ icon: "fa-landmark", label: r.name, count: r.count > 1 ? r.count : undefined, detail: r.count > 1 ? `\u00d7${r.count}` : undefined, value: r.total, unit: "KW", tone: "good" });
+    for (const r of districtIncome.rows) {
+      incomeRows.push({
+        icon: r.detail ? "fa-scale-unbalanced-flip" : "fa-landmark",
+        label: r.name,
+        detail: r.detail ?? (r.count > 1 ? `\u00d7${r.count}` : undefined),
+        value: r.total,
+        unit: "KW",
+        tone: r.total > 0 ? "good" : "neutral"
+      });
     }
+    for (const c of districtIncome.checks) newsRows.push({ icon: "fa-clipboard-check", label: "Check", detail: c, tone: "neutral" });
     if (storageIncome) incomeRows.push({ icon: "fa-vault", label: "Full storage bonus", value: storageIncome, unit: "KW", tone: "good" });
     for (const r of trade) incomeRows.push({ icon: "fa-ship", label: `Trade with ${r.name}`, value: r.total, unit: "KW", tone: "good" });
 
     kingdomState.kw += kingdomState.kwDelta + buildingIncome + storageIncome + tradeTotal;
     await setKingdomState(kingdomState);
+
+    // Ending a turn in debt upsets everyone: every faction in the kingdom
+    // drops one mood step.
+    if (kingdomState.kw < 0) {
+      const all = getFactions();
+      let hit = 0;
+      for (const f of all) {
+        if (!f.present) continue;
+        const next = clampHappiness(f, (f.happiness ?? 0) - 1);
+        if (next !== f.happiness) hit += 1;
+        f.happiness = next;
+      }
+      await setFactions(all);
+      newsRows.push({ icon: "fa-sack-xmark", label: "The treasury is in debt", detail: `Every faction loses 1 mood${hit ? "" : " (all were already at the bottom)"}`, tone: "bad" });
+    }
 
     let bonusSlotsGranted = 0;
     for (const p of placed) {
@@ -2215,6 +2230,17 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     await setActiveEventPage(0);
     await setActiveEventChoice({});
 
+    // Mood effects in play going into the new turn, so nobody has to read
+    // every ladder at the table.
+    const moodRows = [];
+    for (const f of getFactions()) {
+      if (!f.present) continue;
+      for (const r of ladderRows(f)) {
+        if (!r.inEffect) continue;
+        moodRows.push({ icon: r.step > 0 ? "fa-face-smile" : "fa-face-frown", label: `${f.name} at ${r.label}`, detail: stripTags(r.text), tone: r.step > 0 ? "good" : "bad" });
+      }
+    }
+
     const report = {
       id: foundry.utils.randomID(),
       turn: endingTurn,
@@ -2226,7 +2252,8 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       sections: [
         { title: "During the turn", rows: duringRows },
         { title: "Income", rows: incomeRows },
-        { title: "News", rows: newsRows }
+        { title: "News", rows: newsRows },
+        { title: "Mood effects in play", rows: moodRows }
       ]
     };
     await setLastTurnReport(report);
@@ -2342,11 +2369,10 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     const kingdomState = getKingdomState();
     const defsById = new Map(getBuildings().map((b) => [b.id, b]));
     const placed = getPlacedBuildings();
-    let income = kingdomState.kwDelta ?? 0;
+    let income = (kingdomState.kwDelta ?? 0) + computeDistrictIncome({ placed }).total;
     const finishing = [];
     for (const p of placed) {
       const def = defsById.get(p.buildingId);
-      if ((p.turnsRemaining ?? 0) <= 0) income += def?.kwPerTurn ?? 0;
       const capacity = def?.storageCapacity ?? 0;
       if (capacity > 0 && (p.storedKw ?? 0) >= capacity) income += def.storageBonusKw ?? 0;
       if ((p.turnsRemaining ?? 0) === 1) finishing.push(def?.name ?? "A district");

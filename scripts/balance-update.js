@@ -25,10 +25,18 @@ import {
   DEFAULT_BUILDINGS,
   DEFAULT_TRANSFORMATIONS,
   DEFAULT_RESEARCH_NODES,
-  REFINED_BUILDINGS
+  REFINED_BUILDINGS,
+  OBELISK_BUILDINGS
 } from "./data.js";
+import { recordGmAdjustment } from "./turn-report.js";
 
 const clone = (v) => foundry.utils.deepClone(v);
+
+const MERCHANTS_GUILD_TEXT =
+  "<p>This is a charter building. Only one charter building may be present in a settlement.</p>" +
+  "<p>Whilst this building is in a settlement the following effects apply to that settlement:</p>" +
+  "<ul><li>Whenever a district would produce KW, it instead produces an amount of KW at the start of the Kingdom Turn in accordance with this charter building's effect.</li>" +
+  "<li>A district produces +1 KW at the start of the Kingdom Turn for each unique district with the [Civic] trait that is adjacent to it.</li></ul>";
 const norm = (s) => String(s ?? "").trim().toLowerCase();
 const defaultAbility = (domainId, title) =>
   clone(DEFAULT_DOMAINS.find((d) => d.id === domainId)?.abilities.find((a) => a.title === title));
@@ -60,6 +68,7 @@ export const BALANCE_CHANGES = [
     detail: "Overwrites the KW you have now.",
     async apply(log) {
       const state = getKingdomState();
+      await recordGmAdjustment(10 - (Number(state.kw) || 0));
       state.kw = 10;
       state.kwDelta = 1;
       await setKingdomState(state);
@@ -167,6 +176,56 @@ export const BALANCE_CHANGES = [
       }
       await setTransformations(transformations);
       log.push("Refined Housing and Refined Wood Mills added (Architect → Special Modifications)");
+    }
+  },
+  {
+    id: "merchants-guild",
+    label: "Merchants Guild: variety pays (and tag Civic buildings)",
+    detail: "Gives your Merchants Guild the new charter rule and text, updates its research node to match, and adds [Civic] to Parish, Bank, Town Hall, the 5 KW School, Guild Library and Community Garden.",
+    available: () => getBuildings().some((b) => /merchants?\s+guild/i.test(b.name ?? "")),
+    async apply(log) {
+      const buildings = getBuildings();
+      const guild = buildings.find((b) => /merchants?\s+guild/i.test(b.name ?? ""));
+      if (!guild) return;
+      guild.charterRule = "civic-variety";
+      guild.effect = MERCHANTS_GUILD_TEXT;
+      guild.traits = [...new Set([...(guild.traits ?? []), "Charter"])];
+      const civicNames = [/^parish$/i, /^bank$/i, /^town hall$/i, /^guild library$/i, /community garden/i];
+      let tagged = 0;
+      for (const b of buildings) {
+        const isSchool = /^school$/i.test(b.name ?? "") && (Number(b.cost) || 0) >= 3;
+        if (!isSchool && !civicNames.some((re) => re.test(b.name ?? ""))) continue;
+        if ((Number(b.kwPerTurn) || 0) > 0) continue;
+        if ((b.traits ?? []).some((t) => /^\[?civic\]?$/i.test(t))) continue;
+        b.traits = [...(b.traits ?? []), "Civic"];
+        tagged += 1;
+      }
+      await setBuildings(buildings);
+      const nodes = getResearchNodes();
+      const node = nodes.find((n) => n.grantsBuildingId === guild.id);
+      if (node) {
+        node.description = MERCHANTS_GUILD_TEXT;
+        await setResearchNodes(nodes);
+      }
+      log.push(`Merchants Guild now uses "variety pays"; ${tagged} building${tagged === 1 ? "" : "s"} tagged [Civic]`);
+    }
+  },
+  {
+    id: "obelisks",
+    label: "Add Tier 3 and Tier 4 Milestone Obelisks (40 and 80 KW)",
+    detail: "Each gives every player one more kingdom action, so your table's 4 and 5 actions are reachable.",
+    async apply(log) {
+      const buildings = getBuildings();
+      let added = 0;
+      for (const b of OBELISK_BUILDINGS) {
+        if (buildings.some((x) => x.id === b.id)) continue;
+        buildings.push(clone(b));
+        added += 1;
+      }
+      if (added) {
+        await setBuildings(buildings);
+        log.push(`Added ${added} Milestone Obelisk${added === 1 ? "" : "s"}`);
+      }
     }
   },
   {

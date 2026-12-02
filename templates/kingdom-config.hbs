@@ -621,8 +621,13 @@
                 <label>Category<input type="text" id="building-category" value="{{editingBuilding.category}}" placeholder="General" list="kc-building-categories"></label>
               </div>
               <datalist id="kc-building-categories">{{#each buildingCategoryNames}}<option value="{{this}}"></option>{{/each}}</datalist>
-              <label>Traits <span class="kc-field-hint">separate with commas</span>
+              <label>Traits <span class="kc-field-hint">separate with commas. [Civic] buildings count for the Merchants Guild.</span>
                 <input type="text" id="building-traits" value="{{editingBuilding.traitsJoined}}" placeholder="Housing, Settlers">
+              </label>
+              <label>Charter rule <span class="kc-field-hint">for charter buildings: changes how its whole settlement earns KW</span>
+                <select id="building-charter-rule" data-value="{{editingBuilding.charterRule}}">
+                  {{#each charterRules}}<option value="{{this.id}}" title="{{this.hint}}">{{this.label}}</option>{{/each}}
+                </select>
               </label>
               <label>Effect
                 <textarea id="building-effect" rows="6">{{editingBuilding.effect}}</textarea>
@@ -1051,6 +1056,22 @@
           <button type="button" class="kc-toolbtn" data-action="applyBalanceUpdate" title="Patch this world with the December 2026 balance changes. You pick which ones."><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Apply balance update</button>
           <button type="button" class="kc-toolbtn" data-action="addFactionPack" title="Leaders, rivals, ladders and favours for your factions, plus Oleg, the Sootscales, Restov and some events. Only fills in empty fields."><i class="fa-solid fa-box-open" aria-hidden="true"></i> Add the Faction Pack</button>
         </div>
+      </section>
+
+      <section class="kc-toolcard">
+        <h3><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i> Patches</h3>
+        <p class="kc-toolcard__desc">Paste in a change to costs, text, buildings or events. You see every change before it's saved, and you can undo it.</p>
+        <div class="kc-toolgrid">
+          <button type="button" class="kc-toolbtn" data-action="applyPatch"><i class="fa-solid fa-paste" aria-hidden="true"></i> Apply a patch</button>
+          <button type="button" class="kc-toolbtn" data-action="undoPatch" {{#unless canUndoPatch}}disabled title="Nothing to undo yet"{{/unless}}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo last patch</button>
+        </div>
+        {{#if patchHistory.length}}
+          <ul class="kc-patch-history">
+            {{#each patchHistory}}
+              <li class="{{#if this.undone}}is-undone{{/if}}"><span>{{this.label}}</span><small>{{this.when}}{{#if this.undone}} &middot; undone{{/if}}</small></li>
+            {{/each}}
+          </ul>
+        {{/if}}
       </section>
 
       <details class="kc-toolcard kc-danger-zone" data-remember="tools-reset">

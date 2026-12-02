@@ -59,6 +59,17 @@ export async function startNewBaseline() {
   await setTurnBaseline(snapshotKingdom());
 }
 
+/** KW the GM changes by hand (the KW editor, the balance update) is kept
+ *  apart from KW spent or earned in play, so the report can say which. */
+export async function recordGmAdjustment(delta) {
+  const amount = Number(delta) || 0;
+  if (!amount || !game.user?.isGM) return;
+  const baseline = getTurnBaseline();
+  if (baseline?.turn !== getKingdomTurn()) return;
+  baseline.gmAdjust = (Number(baseline.gmAdjust) || 0) + amount;
+  await setTurnBaseline(baseline);
+}
+
 const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 const toneOf = (n) => (n > 0 ? "good" : n < 0 ? "bad" : "neutral");
 
@@ -68,7 +79,11 @@ export function duringTurnRows(before, now) {
   const rows = [];
   if (!before || before.turn !== now.turn) return rows;
 
-  const kwChange = now.kw - (before.kw ?? now.kw);
+  const gmAdjust = Number(before.gmAdjust) || 0;
+  if (gmAdjust) {
+    rows.push({ icon: "fa-pen-to-square", label: "GM adjustments", value: gmAdjust, unit: "KW", tone: "neutral" });
+  }
+  const kwChange = now.kw - (before.kw ?? now.kw) - gmAdjust;
   if (kwChange) {
     rows.push({
       icon: "fa-coins",

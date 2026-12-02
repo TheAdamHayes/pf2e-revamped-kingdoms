@@ -6661,3 +6661,20 @@ span.event-choice__btn { cursor: default; }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-section > summary { border-radius: var(--kc-radius) var(--kc-radius) 0 0; }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-section:not([open]) > summary { border-radius: var(--kc-radius); }
 .kingdom-app .rk-rte__fx .rk-fx-preview, .kingdom-app .rk-rte__fx small { justify-self: start; }
+
+/* Patches */
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-toolbtn:disabled { opacity: 0.45; cursor: default; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-patch-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-patch-history li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: var(--kc-radius-sm); background: rgba(255, 255, 255, 0.04); font-size: 13.5px; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-patch-history small { color: var(--kc-faint); white-space: nowrap; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-patch-history .is-undone span { text-decoration: line-through; opacity: 0.6; }
+.rk-patch-dialog textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.45; resize: vertical; }
+.rk-patch-dialog .rk-patch-lines, .rk-patch-dialog .rk-patch-problems { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+.rk-patch-dialog .rk-patch-line { padding: 5px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); font-size: 13px; }
+.rk-patch-dialog .rk-patch-line i { width: 16px; text-align: center; margin-right: 4px; }
+.rk-patch-dialog .rk-patch-line--add i { color: #8fd694; }
+.rk-patch-dialog .rk-patch-line--remove i { color: #ef8a8a; }
+.rk-patch-dialog .rk-patch-line--set i { color: #e8b651; }
+.rk-patch-dialog .rk-patch-warn { color: #f0b46a; margin: 8px 0 4px; }
+.rk-patch-dialog .rk-patch-problems li { font-size: 12.5px; color: #f0b46a; }
+.rk-patch-dialog .rk-patch-hint { font-size: 12px; opacity: 0.75; }

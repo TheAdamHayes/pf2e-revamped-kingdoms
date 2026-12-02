@@ -450,6 +450,55 @@ export const DEFAULT_TRANSFORMATIONS = [
 /* The buildings the Refined transformations turn a district into. They
    can't be built directly (research-locked, and no node grants them);
    the Architect's Special Modifications is the only way in. */
+/* Later Milestone Obelisks: each finished one gives every player one more
+   kingdom action (the same automatic bonus slot as the first). */
+export const OBELISK_BUILDINGS = [
+  {
+    id: "milestone-obelisk-3",
+    name: "Milestone Obelisk (Tier 3)",
+    category: "Tier 3",
+    traits: ["Mythical"],
+    flags: ["permanent-bonus", "triggers-event"],
+    cost: 40,
+    buildTime: 3,
+    prerequisitesText: "Party level 11 or higher, and the first Milestone Obelisk",
+    requiresFactionId: null,
+    invitesFactionId: null,
+    kwPerTurn: 0,
+    escalationPerCopy: 0,
+    grantsBonusActionSlot: true,
+    researchLocked: false,
+    placementMode: "single",
+    offsetX: 0,
+    offsetY: 0,
+    scale: null,
+    tileImage: "modules/pf2e-revamped-kingdoms/images/buildings/Buildings - Tower (red).png",
+    effect: "<p>A second obelisk, taller and stranger than the first. All players gain <strong>+1 kingdom action</strong> permanently. Something old notices: the next event is an attack on the obelisk.</p>"
+  },
+  {
+    id: "milestone-obelisk-4",
+    name: "Milestone Obelisk (Tier 4)",
+    category: "Tier 4",
+    traits: ["Mythical"],
+    flags: ["permanent-bonus", "triggers-event"],
+    cost: 80,
+    buildTime: 4,
+    prerequisitesText: "Party level 16 or higher, and the Tier 3 Milestone Obelisk",
+    requiresFactionId: null,
+    invitesFactionId: null,
+    kwPerTurn: 0,
+    escalationPerCopy: 0,
+    grantsBonusActionSlot: true,
+    researchLocked: false,
+    placementMode: "single",
+    offsetX: 0,
+    offsetY: 0,
+    scale: null,
+    tileImage: "modules/pf2e-revamped-kingdoms/images/buildings/Buildings - Monastery (blue).png",
+    effect: "<p>The last obelisk. Your kingdom is a legend now. All players gain <strong>+1 kingdom action</strong> permanently. The next event is the hardest defence yet.</p>"
+  }
+];
+
 export const REFINED_BUILDINGS = [
   {
     id: "refined-housing-district",
@@ -893,7 +942,7 @@ export function registerSettings() {
     scope: "world",
     config: false,
     type: Array,
-    default: [...DEFAULT_BUILDINGS, ...REFINED_BUILDINGS]
+    default: [...DEFAULT_BUILDINGS, ...REFINED_BUILDINGS, ...OBELISK_BUILDINGS]
   });
 
   game.settings.register(MODULE_ID, "claimedHexes", {
@@ -1065,6 +1114,11 @@ export function registerSettings() {
   // report itself, which every client shows once.
   game.settings.register(MODULE_ID, "turnBaseline", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, "lastTurnReport", { scope: "world", config: false, type: Object, default: {} });
+
+  // Kingdom patches: the backup taken just before the last patch (for
+  // Undo) and a short history of patches applied.
+  game.settings.register(MODULE_ID, "lastPatchBackup", { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, "patchLog", { scope: "world", config: false, type: Array, default: [] });
 
   // Per-person memory of the map tooltip on/off toggle, so it doesn't
   // switch itself back on every time someone reloads.
@@ -1375,4 +1429,19 @@ export function getLastTurnReport() {
 }
 export async function setLastTurnReport(value) {
   await game.settings.set(MODULE_ID, "lastTurnReport", value ?? {});
+}
+
+/** { label, at, snapshot } — taken right before the last patch, for Undo. */
+export function getLastPatchBackup() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "lastPatchBackup") ?? {});
+}
+export async function setLastPatchBackup(value) {
+  await game.settings.set(MODULE_ID, "lastPatchBackup", value ?? {});
+}
+/** [{ label, at, count, undone? }] — newest last. */
+export function getPatchLog() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "patchLog") ?? []);
+}
+export async function setPatchLog(list) {
+  await game.settings.set(MODULE_ID, "patchLog", (list ?? []).slice(-30));
 }

@@ -30,6 +30,7 @@ import {
   getQuestlineProgress,
   getActiveEventId,
   setActiveEventId,
+  getPatchLog,
   setActiveEventPage,
   setActiveEventChoice
 } from "./data.js";
@@ -37,6 +38,8 @@ import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, op
 import { rollInspiration } from "./inspiration.js";
 import { runBalanceUpdate } from "./balance-update.js";
 import { mountRichText } from "./rich-text.js";
+import { CHARTER_RULES } from "./income.js";
+import { runPatchTool, undoLastPatch, hasPatchToUndo } from "./patches.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -185,7 +188,9 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       runEvent: KingdomConfigApp.#onRunEvent,
       rollInspiration: KingdomConfigApp.#onRollInspiration,
       useInspiration: KingdomConfigApp.#onUseInspiration,
-      applyBalanceUpdate: KingdomConfigApp.#onApplyBalanceUpdate
+      applyBalanceUpdate: KingdomConfigApp.#onApplyBalanceUpdate,
+      applyPatch: KingdomConfigApp.#onApplyPatch,
+      undoPatch: KingdomConfigApp.#onUndoPatch
     }
   };
 
@@ -304,6 +309,12 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     });
     context.buildingCategoryNames = [...new Set(this.#buildings.map((b) => b.category).filter(Boolean))].sort();
     context.flagSuggestions = FLAG_SUGGESTIONS;
+    context.charterRules = CHARTER_RULES;
+    context.canUndoPatch = hasPatchToUndo();
+    context.patchHistory = getPatchLog()
+      .slice(-5)
+      .reverse()
+      .map((p) => ({ ...p, when: new Date(p.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) }));
     // Transformations list gets each entry's from/to building NAMES
     // resolved for display — the raw records only store the ids.
     context.transformations = this.#transformations.map((t) => {
@@ -1184,9 +1195,16 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const scale = scaleRaw ? Number(scaleRaw) : null;
     const tileImage = root.querySelector("#building-tile-image")?.value.trim() ?? "";
     const effect = root.querySelector("#building-effect")?.value.trim() ?? "";
+    const charterRule = CHARTER_RULES.some((r) => r.id && r.id === root.querySelector("#building-charter-rule")?.value)
+      ? root.querySelector("#building-charter-rule").value
+      : "";
 
     const id = this.#editingBuilding?.id ?? foundry.utils.randomID();
+    const previous = this.#buildings.find((b) => b.id === id) ?? {};
     const building = {
+      // Keep fields this form doesn't show (storage, bonus action slots…).
+      ...previous,
+      charterRule,
       id,
       name,
       category,
@@ -1953,6 +1971,19 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   #inspiration = null;
+
+  static async #onApplyPatch() {
+    const label = await runPatchTool();
+    if (!label) return;
+    KingdomConfigApp.#broadcastChange();
+    this.render();
+  }
+
+  static async #onUndoPatch() {
+    const done = await undoLastPatch();
+    if (!done) return;
+    this.render();
+  }
 
   static async #onApplyBalanceUpdate() {
     const log = await runBalanceUpdate();
