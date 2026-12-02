@@ -6437,3 +6437,11 @@ span.event-choice__btn { cursor: default; }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-inspire__choices { color: var(--kc-faint); font-size: 13.5px; }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-inspire__actions { display: flex; gap: 8px; margin-top: 10px; }
 .kingdom-app :is(.kc-screen, .rk-modern) .kc-inspire__actions .kc-ghost { padding: 6px 11px; font-size: 13px; }
+
+/* Balance update dialog */
+.rk-balance-dialog .rk-balance-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.rk-balance-dialog .rk-balance-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); cursor: pointer; }
+.rk-balance-dialog .rk-balance-row input { flex: none; margin-top: 3px; }
+.rk-balance-dialog .rk-balance-row span { display: flex; flex-direction: column; gap: 2px; }
+.rk-balance-dialog .rk-balance-row small { opacity: 0.75; }
+.rk-balance-dialog .rk-balance-row.is-disabled { opacity: 0.55; cursor: default; }

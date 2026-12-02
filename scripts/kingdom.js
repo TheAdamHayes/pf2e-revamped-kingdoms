@@ -12,6 +12,7 @@ import {
   getBuildings,
   getPlacedBuildings,
   setPlacedBuildings,
+  getReconnoiteredHexes,
   getFactionTaxes,
   setFactionTaxes,
   getAtWar,
@@ -275,7 +276,9 @@ function refreshEntryInteractionData(entry) {
     ...entry,
     interactionType: live.interactionType ?? "generic",
     playerEffect: live.playerEffect ?? null,
-    reminderMessage: live.reminderMessage ?? null
+    reminderMessage: live.reminderMessage ?? null,
+    gainKwMax: live.gainKwMax ?? null,
+    needsRecon: !!live.needsRecon
   };
 }
 
@@ -469,6 +472,7 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       startResolving: RevampedKingdomApp.#onStartResolving,
       stepNav: RevampedKingdomApp.#onStepNav,
       applyKw: RevampedKingdomApp.#onApplyKw,
+      applyGainKw: RevampedKingdomApp.#onApplyGainKw,
       applyHappiness: RevampedKingdomApp.#onApplyHappiness,
       finishTurn: RevampedKingdomApp.#onFinishTurn,
       showTurnReport: RevampedKingdomApp.#onShowTurnReport,
@@ -745,6 +749,11 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
         isAddressPopulace: currentEntry.interactionType === "address-populace",
         isExpediteLabour: currentEntry.interactionType === "expedite-labour",
         isIssueSubsidy: currentEntry.interactionType === "issue-subsidy",
+        isGainKw: currentEntry.interactionType === "gain-kw",
+        gainKwDefault: currentEntry.kwEffect ?? 0,
+        gainKwMaxShown: currentEntry.gainKwMax ?? 3,
+        reconCount: getReconnoiteredHexes().length,
+        reconMissing: !!currentEntry.needsRecon && getReconnoiteredHexes().length === 0,
         isMarkReconnoitered: currentEntry.interactionType === "mark-reconnoitered",
         isUpgradeBuilding: currentEntry.interactionType === "upgrade-building",
         isMoveDistrict: currentEntry.interactionType === "move-district",
@@ -1604,6 +1613,25 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     if (entry) entry.resolved = true;
     await setResolveState(state);
 
+    refreshAllKingdomApps();
+    broadcastRefresh();
+  }
+
+  /** Collect Bounties, Forage, Sell Divinations: gain a few KW, capped at
+   *  the ability's own maximum, and tick the step off. */
+  static async #onApplyGainKw() {
+    if (!game.user.isGM) return;
+    const input = this.element.querySelector("#gain-kw-input");
+    const max = Number(input?.max);
+    let amount = Math.max(0, Number(input?.value) || 0);
+    if (Number.isFinite(max) && max > 0) amount = Math.min(amount, max);
+
+    const kingdomState = getKingdomState();
+    kingdomState.kw += amount;
+    await setKingdomState(kingdomState);
+    await this.#markCurrentStepResolved();
+    const entry = this.#currentResolveEntry();
+    await this.#postAuditMessage(`${escapeHTML(entry?.domain ?? "")} &mdash; ${escapeHTML(entry?.action ?? "")}: +${amount} KW.`);
     refreshAllKingdomApps();
     broadcastRefresh();
   }

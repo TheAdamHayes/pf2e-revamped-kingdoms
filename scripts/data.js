@@ -55,10 +55,10 @@ export const DEFAULT_DOMAINS = [
       },
       {
         title: "Levy Taxes",
-        costs: [2, 3],
+        costs: [1, 3],
         interactionType: "levy-taxes",
         description:
-          "<p>It's tax day. Select a faction. Gain or lose KW and happiness according to the taxes you set on them. You may instead spend three actions to claim taxes on all factions.</p>"
+          "<p>It's tax day. For 1 action, select a faction and gain or lose KW and happiness according to the taxes you set on them. For 3 actions, levy taxes on every faction at once.</p>"
       },
       {
         title: "Issue a Subsidy",
@@ -90,11 +90,14 @@ export const DEFAULT_DOMAINS = [
           "<p>Select an unclaimed tile adjacent to a claimed one. You learn of any hazards on that tile. If there is a combat hazard, you must fight it at the end of the Resolve stage. Your party gain a +1 status bonus to attack rolls, damage rolls, and saving throws for this combat.</p>"
       },
       {
-        title: "Scout",
-        costs: [2],
-        reminderMessage: "Reveal hazards on three adjacent unclaimed tiles (at least one touching a claimed tile).",
+        title: "Collect Bounties",
+        costs: [1],
+        interactionType: "gain-kw",
+        kwEffect: 0,
+        gainKwMax: 3,
+        reminderMessage: "Count the hazards the party cleared since last kingdom turn: +1 KW each, up to 3.",
         description:
-          "<p>Select three unclaimed tiles. They must all be adjacent to each other, and at least one must be adjacent to a claimed tile (such as a straight line). You learn of all hazards on that space.</p>"
+          "<p>The kingdom pays out for every threat your forces put down. Gain <strong>1 KW for each hazard</strong> the party cleared since the last kingdom turn, up to a maximum of 3 KW.</p>"
       },
       {
         title: "Challenge",
@@ -134,6 +137,17 @@ export const DEFAULT_DOMAINS = [
         reminderMessage: "Roll a DC 15 flat check (optionally spend KW 1-for-1 to lower the DC first).",
         description:
           "<p>Select a tile that has an animal fight hazard. Roll a DC 15 Flat Check. On a success, that animal is tamed and is considered cleared. You may spend as many KW as you would like as part of this action to lower the flat check DC by the amount you spent.</p>"
+      },
+      {
+        title: "Forage",
+        costs: [1],
+        interactionType: "gain-kw",
+        kwEffect: 1,
+        gainKwMax: 1,
+        needsRecon: true,
+        reminderMessage: "Only works if the kingdom holds at least one Reconnoitered hex.",
+        description:
+          "<p>Your scouts bring back game, herbs and timber from land you've already mapped. If the kingdom holds at least one <strong>Reconnoitered</strong> hex, gain <strong>1 KW</strong>.</p>"
       }
     ]
   },
@@ -169,6 +183,15 @@ export const DEFAULT_DOMAINS = [
         },
         description:
           "<p>If you would have a combat event this Kingdom turn, everyone begins with the <strong>Shield</strong> spell and <strong>False Vitality</strong> (heightened to half the party's level rounded up to a minimum of 2nd) spell active.</p>"
+      },
+      {
+        title: "Sell Divinations",
+        costs: [2],
+        interactionType: "gain-kw",
+        kwEffect: 1,
+        gainKwMax: 1,
+        description:
+          "<p>Merchants and nervous nobles pay well for a glimpse of the future. Gain <strong>1 KW</strong>.</p>"
       }
     ]
   },
@@ -202,6 +225,13 @@ export const DEFAULT_DOMAINS = [
         reminderMessage: "Simplified from the rulebook: this moves both districts immediately rather than after a full kingdom turn's delay.",
         description:
           "<p>Select two districts you have built. Pay KW equal to the lowest of the two's build costs. The districts are moved in 1 kingdom turn.</p>"
+      },
+      {
+        title: "Salvage",
+        costs: [1],
+        reminderMessage: "The next Build a District this turn costs 1 KW less. Knock 1 off when you apply it.",
+        description:
+          "<p>Your crews strip old sites for stone, nails and timber. The next <strong>Build a District</strong> this kingdom turn costs <strong>1 KW less</strong>.</p>"
       }
     ]
   },
@@ -321,7 +351,7 @@ export const DEFAULT_UNIVERSAL_ACTIONS = [
   },
   {
     title: "Host a Festival",
-    costs: [2],
+    costs: [3],
     reminderMessage: "Pick two factions and raise each +1 happiness (max 3). This festival\u0027s cost was 5 KW \u2014 remember to increase the cost for next time.",
     description:
       "<p>You host a festival for your kingdom. Pay 5 KW. If an event wasn't already set for this Kingdom Turn, it is instead set to the Festival event. In addition to the event, you may immediately increase two factions' happiness by +1, to a maximum of 3. High expectations ride each following festival, and as such future costs of Hosting a Festival increase by 1.</p>"
@@ -374,7 +404,7 @@ export const DEFAULT_FACTIONS = [
   }
 ];
 
-export const DEFAULT_KINGDOM_STATE = { kw: 2, kwDelta: 1 };
+export const DEFAULT_KINGDOM_STATE = { kw: 10, kwDelta: 1 };
 
 export const TAX_LEVELS = {
   relief: { label: "Relief", kw: -2, happiness: 1 },
@@ -386,7 +416,17 @@ export const DEFAULT_FACTION_TAXES = {};
 
 export const DEFAULT_RESEARCH_REGIONS = [];
 
-export const DEFAULT_RESEARCH_NODES = [];
+/* A small starter tree so the Magister's Research does something from
+   turn 1: better housing and mills (via the Architect's Refined
+   transformations), plus the Trade Depot, Bank and Ranger Waystations. */
+export const DEFAULT_RESEARCH_NODES = [
+  { id: "rk-node-charter", name: "Founding Charter", description: "Where every kingdom starts.", cost: 0, tier: "large", grantsLabel: "", grantsBuildingId: null, grantsTransformationId: null, grantsDomainId: null, icon: "", prerequisites: [], prerequisiteMode: "all", x: 2440, y: 3300, unlocked: true },
+  { id: "rk-node-housing", name: "Better Housing", description: "Builders learn to raise sturdier homes. The Architect can refine a Housing District so it pays +1 KW more each turn.", cost: 3, tier: "medium", grantsLabel: "Refined Housing (transformation)", grantsBuildingId: null, grantsTransformationId: "rk-refine-housing", grantsDomainId: null, icon: "", prerequisites: ["rk-node-charter"], prerequisiteMode: "all", x: 2180, y: 3020, unlocked: false },
+  { id: "rk-node-sawpits", name: "Sawpits", description: "Better saws, better planks. The Architect can refine a Wood Mill so it pays +1 KW more each turn.", cost: 4, tier: "medium", grantsLabel: "Refined Wood Mills (transformation)", grantsBuildingId: null, grantsTransformationId: "rk-refine-mills", grantsDomainId: null, icon: "", prerequisites: ["rk-node-housing"], prerequisiteMode: "all", x: 2180, y: 2740, unlocked: false },
+  { id: "rk-node-ledgers", name: "Ledgers", description: "Someone finally writes it all down. Unlocks the Trade Depot Network.", cost: 2, tier: "medium", grantsLabel: "", grantsBuildingId: "trade-depot-network", grantsTransformationId: null, grantsDomainId: null, icon: "", prerequisites: ["rk-node-charter"], prerequisiteMode: "all", x: 2460, y: 3000, unlocked: false },
+  { id: "rk-node-counting-house", name: "Counting House", description: "A strongroom and a clerk who never smiles. Unlocks the Bank.", cost: 4, tier: "medium", grantsLabel: "", grantsBuildingId: "bank", grantsTransformationId: null, grantsDomainId: null, icon: "", prerequisites: ["rk-node-ledgers"], prerequisiteMode: "all", x: 2460, y: 2720, unlocked: false },
+  { id: "rk-node-rangers", name: "Ranger Lodges", description: "The Woodsmen teach your patrols to move quietly. Unlocks Ranger Waystations.", cost: 3, tier: "medium", grantsLabel: "", grantsBuildingId: "ranger-waystations", grantsTransformationId: null, grantsDomainId: null, icon: "", prerequisites: ["rk-node-charter"], prerequisiteMode: "all", x: 2740, y: 3020, unlocked: false }
+];
 
 export const DEFAULT_RESEARCH_POINTS = 0;
 
@@ -402,7 +442,58 @@ export const DEFAULT_RESEARCH_POINTS = 0;
  * and turnTimeout are separate from both buildings' own cost/buildTime —
  * transforming an existing district is its own action with its own
  * price and timer, not a re-run of the original construction. */
-export const DEFAULT_TRANSFORMATIONS = [];
+export const DEFAULT_TRANSFORMATIONS = [
+  { id: "rk-refine-housing", name: "Refined Housing", fromBuildingId: "housing-district", toBuildingId: "refined-housing-district", icon: "", kwCost: 5, turnTimeout: 1, researchLocked: true },
+  { id: "rk-refine-mills", name: "Refined Wood Mills", fromBuildingId: "wood-mills", toBuildingId: "refined-wood-mills", icon: "", kwCost: 5, turnTimeout: 1, researchLocked: true }
+];
+
+/* The buildings the Refined transformations turn a district into. They
+   can't be built directly (research-locked, and no node grants them);
+   the Architect's Special Modifications is the only way in. */
+export const REFINED_BUILDINGS = [
+  {
+    id: "refined-housing-district",
+    name: "Refined Housing District",
+    category: "Settlers",
+    traits: ["Housing", "Settlers", "Refined"],
+    cost: 5,
+    buildTime: 1,
+    prerequisitesText: "Made by refining a Housing District",
+    requiresFactionId: null,
+    invitesFactionId: null,
+    kwPerTurn: 2,
+    escalationPerCopy: 0,
+    researchLocked: true,
+    placementMode: "scatter",
+    offsetX: 0,
+    offsetY: 0,
+    scale: null,
+    flags: ["adjacency-bonus"],
+    tileImage: "modules/pf2e-revamped-kingdoms/images/buildings/Buildings - Town Building 2 (red).png",
+    effect: "<p>A Housing District that's been refined. +2 KW at the start of each kingdom turn (+3 next to a tile with the Job trait).</p>"
+  },
+  {
+    id: "refined-wood-mills",
+    name: "Refined Wood Mills",
+    category: "Woodsmen",
+    traits: ["Woodsmen", "Job", "Refined"],
+    cost: 7,
+    buildTime: 2,
+    prerequisitesText: "Made by refining The Wood Mills",
+    requiresFactionId: null,
+    invitesFactionId: null,
+    kwPerTurn: 3,
+    escalationPerCopy: 0,
+    researchLocked: true,
+    placementMode: "single",
+    offsetX: 0,
+    offsetY: 0,
+    scale: null,
+    flags: ["adjacency-bonus"],
+    tileImage: "modules/pf2e-revamped-kingdoms/images/buildings/Buildings - Windmill (red).png",
+    effect: "<p>Wood Mills that have been refined. +3 KW at the start of your turn, if adjacent to at least one unclaimed hex.</p>"
+  }
+];
 
 export const DEFAULT_RESOLVE_STATE = { entries: [], locked: false, resolving: false, step: 0 };
 
@@ -499,7 +590,7 @@ export const DEFAULT_BUILDINGS = [
     id: "decoration",
     name: "Decoration",
     category: "General",
-    traits: ["Combat", "Settlers"],
+    traits: ["Leisure"],
     cost: 1,
     buildTime: 1,
     prerequisitesText: "",
@@ -513,7 +604,7 @@ export const DEFAULT_BUILDINGS = [
     flags: ["adjacency-bonus"],
     tileImage: "modules/pf2e-revamped-kingdoms/images/buildings/Buildings - City Statue.png",
     effect:
-      "<p>You build a decoration, such as a fountain, a park, a flower garden etc. You may choose what the decoration is. An adjacent faction to this decoration gets +1 happiness to a maximum of +1. Each faction may only receive this benefit once per kingdom turn.</p>"
+      "<p>You build a decoration, such as a fountain, a park, a flower garden etc. You may choose what the decoration is. When it's finished, one faction next to it gains +1 happiness, to a maximum of +2. This happens once, when it's built, not every turn.</p>"
   },
   {
     id: "housing-district",
@@ -610,6 +701,7 @@ export const DEFAULT_BUILDINGS = [
     requiresFactionId: "woodsmen",
     invitesFactionId: null,
     kwPerTurn: 0,
+    researchLocked: true,
     placementMode: "single",
     offsetX: 0,
     offsetY: 0,
@@ -670,6 +762,7 @@ export const DEFAULT_BUILDINGS = [
     requiresFactionId: null,
     invitesFactionId: null,
     kwPerTurn: 0,
+    researchLocked: true,
     placementMode: "single",
     offsetX: 0,
     offsetY: 0,
@@ -692,7 +785,7 @@ export const DEFAULT_BUILDINGS = [
     kwPerTurn: 0,
     storageCapacity: 10,
     storageBonusKw: 1,
-    researchLocked: false,
+    researchLocked: true,
     placementMode: "scatter",
     offsetX: 0,
     offsetY: 0,
@@ -800,7 +893,7 @@ export function registerSettings() {
     scope: "world",
     config: false,
     type: Array,
-    default: DEFAULT_BUILDINGS
+    default: [...DEFAULT_BUILDINGS, ...REFINED_BUILDINGS]
   });
 
   game.settings.register(MODULE_ID, "claimedHexes", {

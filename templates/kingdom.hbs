@@ -365,6 +365,18 @@
         {{/if}}
 
         {{#if isGM}}
+          {{#if resolveCurrentEntry.isGainKw}}
+            <div class="resolve-wizard__contextual">
+              {{#if resolveCurrentEntry.reconMissing}}
+                <p class="resolve-wizard__reminder-inline">&#9888; The kingdom doesn't hold a Reconnoitered hex right now, so this gives nothing.</p>
+              {{/if}}
+              <label>KW gained (up to {{resolveCurrentEntry.gainKwMaxShown}})
+                <input type="number" id="gain-kw-input" min="0" max="{{resolveCurrentEntry.gainKwMaxShown}}" value="{{#if resolveCurrentEntry.reconMissing}}0{{else}}{{resolveCurrentEntry.gainKwDefault}}{{/if}}">
+              </label>
+              <button type="button" class="resolve-toolbar__btn resolve-toolbar__btn--primary" data-action="applyGainKw">Gain KW</button>
+            </div>
+          {{/if}}
+
           {{#if resolveCurrentEntry.isIssueSubsidy}}
             <div class="resolve-wizard__contextual">
               <label>Which action is this subsidizing?

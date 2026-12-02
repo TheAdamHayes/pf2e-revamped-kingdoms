@@ -35,6 +35,7 @@ import {
 } from "./data.js";
 import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, openOrFocusKingdomApp } from "./kingdom.js";
 import { rollInspiration } from "./inspiration.js";
+import { runBalanceUpdate } from "./balance-update.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -182,7 +183,8 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       insertToken: KingdomConfigApp.#onInsertToken,
       runEvent: KingdomConfigApp.#onRunEvent,
       rollInspiration: KingdomConfigApp.#onRollInspiration,
-      useInspiration: KingdomConfigApp.#onUseInspiration
+      useInspiration: KingdomConfigApp.#onUseInspiration,
+      applyBalanceUpdate: KingdomConfigApp.#onApplyBalanceUpdate
     }
   };
 
@@ -1948,6 +1950,23 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   #inspiration = null;
+
+  static async #onApplyBalanceUpdate() {
+    const log = await runBalanceUpdate();
+    if (!log) return;
+    KingdomConfigApp.#broadcastChange();
+    this.render();
+    ui.notifications.info(`Balance update applied: ${log.length} change${log.length === 1 ? "" : "s"}.`);
+    try {
+      await ChatMessage.create({
+        speaker: { alias: "Kingdom" },
+        whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
+        content: `<p><strong>Balance update applied</strong></p><ul>${log.map((l) => `<li>${escapeHTML(l)}</li>`).join("")}</ul>`
+      });
+    } catch (err) {
+      console.warn("PF2e Revamped Kingdoms | Couldn't post the balance update summary", err);
+    }
+  }
 
   static #onRollInspiration() {
     const seed = rollInspiration();
