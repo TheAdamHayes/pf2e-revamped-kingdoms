@@ -2110,9 +2110,26 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     }
   }
 
+  /** Set by the Health check's system test, so End Turn runs without its
+   *  confirmation dialog. */
+  static #testMode = false;
+
+  /** Runs End Turn exactly as the button does, minus the confirmation.
+   *  Only for the Health check's system test. */
+  static async endTurnForTest() {
+    if (!game.user.isGM) return;
+    const app = [...openWindows].find((w) => w instanceof RevampedKingdomApp) ?? new RevampedKingdomApp();
+    RevampedKingdomApp.#testMode = true;
+    try {
+      await RevampedKingdomApp.#onFinishTurn.call(app);
+    } finally {
+      RevampedKingdomApp.#testMode = false;
+    }
+  }
+
   static async #onFinishTurn() {
     if (!game.user.isGM) return;
-    if (!(await RevampedKingdomApp.#confirmFinishTurn())) return;
+    if (!RevampedKingdomApp.#testMode && !(await RevampedKingdomApp.#confirmFinishTurn())) return;
     const endingTurn = getKingdomTurn();
     const baseline = getTurnBaseline();
     const before = snapshotKingdom();

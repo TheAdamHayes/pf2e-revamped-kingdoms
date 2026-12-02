@@ -6678,3 +6678,18 @@ span.event-choice__btn { cursor: default; }
 .rk-patch-dialog .rk-patch-warn { color: #f0b46a; margin: 8px 0 4px; }
 .rk-patch-dialog .rk-patch-problems li { font-size: 12.5px; color: #f0b46a; }
 .rk-patch-dialog .rk-patch-hint { font-size: 12px; opacity: 0.75; }
+
+/* Health check */
+.rk-health-dialog .rk-health-warn { color: #f0b46a; }
+.rk-health-dialog .rk-health-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rk-health-dialog .rk-health-pill { padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 12.5px; }
+.rk-health-dialog .rk-health-pill--error { background: rgba(200, 60, 60, 0.25); color: #ff9c9c; }
+.rk-health-dialog .rk-health-pill--warn { background: rgba(232, 160, 60, 0.22); color: #f5c27a; }
+.rk-health-dialog .rk-health-pill--ok { background: rgba(110, 190, 120, 0.2); color: #a6e0ad; }
+.rk-health-dialog .rk-health-list { list-style: none; margin: 8px 0; padding: 0; max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.rk-health-dialog .rk-health-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); font-size: 13px; line-height: 1.4; }
+.rk-health-dialog .rk-health-item > i { margin-top: 2px; }
+.rk-health-dialog .rk-health-item--error > i { color: #ff8a8a; }
+.rk-health-dialog .rk-health-item--warn > i { color: #f5c27a; }
+.rk-health-dialog .rk-health-item--ok > i { color: #8fd694; }
+.rk-health-dialog .rk-health-item b { margin-right: 4px; }

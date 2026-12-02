@@ -262,7 +262,7 @@ export function planPatch(patch) {
 }
 
 /** Saves a worked-out patch. A full backup is taken first, for Undo. */
-async function savePlan(patch, plan) {
+export async function savePlan(patch, plan) {
   const api = game.modules.get(MODULE_ID)?.api;
   const snapshot = api?.getSnapshot?.();
   if (!snapshot) throw new Error("Couldn't take a backup first, so nothing was changed.");

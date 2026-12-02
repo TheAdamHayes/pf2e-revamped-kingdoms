@@ -148,6 +148,19 @@ export function duringTurnRows(before, now) {
 /* Showing it                                                           */
 /* ------------------------------------------------------------------ */
 
+/** For the Health check, which must leave "which report you've seen" as it found it. */
+export function getSeenReportId() {
+  return seenReportId();
+}
+export function setSeenReportId(id) {
+  try {
+    if (id) localStorage.setItem(SEEN_KEY, id);
+    else localStorage.removeItem(SEEN_KEY);
+  } catch {
+    // nothing to put back
+  }
+}
+
 function seenReportId() {
   try {
     return localStorage.getItem(SEEN_KEY);

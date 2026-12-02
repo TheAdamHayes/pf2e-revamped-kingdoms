@@ -279,7 +279,9 @@ Hooks.once("init", () => {
         // content); it's the same function name for compatibility with
         // anything already calling api.getSnapshot(), but the shape
         // returned is the new nested one.
-        getSnapshot: buildFullSnapshot
+        getSnapshot: buildFullSnapshot,
+        // Used by the Health check's system test.
+        endTurnForTest: () => RevampedKingdomApp.endTurnForTest()
     };
 });
 

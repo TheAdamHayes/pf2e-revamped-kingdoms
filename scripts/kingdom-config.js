@@ -40,6 +40,7 @@ import { runBalanceUpdate } from "./balance-update.js";
 import { mountRichText } from "./rich-text.js";
 import { CHARTER_RULES } from "./income.js";
 import { runPatchTool, undoLastPatch, hasPatchToUndo } from "./patches.js";
+import { runHealthCheck } from "./health.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -190,6 +191,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       useInspiration: KingdomConfigApp.#onUseInspiration,
       applyBalanceUpdate: KingdomConfigApp.#onApplyBalanceUpdate,
       applyPatch: KingdomConfigApp.#onApplyPatch,
+      healthCheck: KingdomConfigApp.#onHealthCheck,
       undoPatch: KingdomConfigApp.#onUndoPatch
     }
   };
@@ -1971,6 +1973,11 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   #inspiration = null;
+
+  static async #onHealthCheck() {
+    await runHealthCheck();
+    this.render();
+  }
 
   static async #onApplyPatch() {
     const label = await runPatchTool();
