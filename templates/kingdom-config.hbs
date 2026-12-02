@@ -54,7 +54,6 @@
               </span>
             </button>
             <div class="kc-item__tools">
-              <button type="button" class="kc-icon" data-action="duplicateDomain" data-domain-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
               <button type="button" class="kc-icon kc-icon--danger" data-action="deleteDomain" data-domain-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
           </li>
@@ -153,6 +152,7 @@
           <div class="kc-form-actions kc-savebar">
             <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
             <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost kc-savebar__dup" data-action="duplicateDomain" data-domain-id="{{editingDomain.id}}" title="Make a copy of the saved version of this domain"><i class="fa-solid fa-clone" aria-hidden="true"></i> Duplicate</button>
             <button type="button" class="kc-ghost" data-action="cancelDomain">Close</button>
             <button type="button" class="kc-primary" data-action="saveDomain"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save domain</button>
           </div>
@@ -196,7 +196,6 @@
               </span>
             </button>
             <div class="kc-item__tools">
-              <button type="button" class="kc-icon" data-action="duplicateEvent" data-event-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.title}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
               <button type="button" class="kc-icon kc-icon--danger" data-action="deleteEvent" data-event-id="{{this.id}}" title="Delete" aria-label="Delete {{this.title}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
           </li>
@@ -549,6 +548,7 @@
           <div class="kc-form-actions kc-savebar">
             <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
             <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost kc-savebar__dup" data-action="duplicateEvent" data-event-id="{{editingEvent.id}}" title="Make a copy of the saved version of this event"><i class="fa-solid fa-clone" aria-hidden="true"></i> Duplicate</button>
             <button type="button" class="kc-ghost" data-action="cancelEvent">Close</button>
             <button type="button" class="kc-primary" data-action="saveEvent"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save event</button>
           </div>
@@ -593,7 +593,6 @@
               </span>
             </button>
             <div class="kc-item__tools">
-              <button type="button" class="kc-icon" data-action="duplicateBuilding" data-building-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
               <button type="button" class="kc-icon kc-icon--danger" data-action="deleteBuilding" data-building-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
           </li>
@@ -710,6 +709,7 @@
           <div class="kc-form-actions kc-savebar">
             <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
             <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost kc-savebar__dup" data-action="duplicateBuilding" data-building-id="{{editingBuilding.id}}" title="Make a copy of the saved version of this building"><i class="fa-solid fa-clone" aria-hidden="true"></i> Duplicate</button>
             <button type="button" class="kc-ghost" data-action="cancelBuilding">Close</button>
             <button type="button" class="kc-primary" data-action="saveBuilding"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save building</button>
           </div>
@@ -851,7 +851,6 @@
               </span>
             </button>
             <div class="kc-item__tools">
-              <button type="button" class="kc-icon" data-action="duplicateFaction" data-faction-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
               <button type="button" class="kc-icon kc-icon--danger" data-action="deleteFaction" data-faction-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
           </li>
@@ -997,6 +996,7 @@
           <div class="kc-form-actions kc-savebar">
             <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
             <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost kc-savebar__dup" data-action="duplicateFaction" data-faction-id="{{editingFaction.id}}" title="Make a copy of the saved version of this faction"><i class="fa-solid fa-clone" aria-hidden="true"></i> Duplicate</button>
             <button type="button" class="kc-ghost" data-action="cancelFaction">Close</button>
             <button type="button" class="kc-primary" data-action="saveFaction"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save faction</button>
           </div>

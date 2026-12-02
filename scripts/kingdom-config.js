@@ -42,6 +42,7 @@ import { CHARTER_RULES } from "./income.js";
 import { LADDER_RULES, MERCHANT_CREDIT_LADDER } from "./merchant-credit.js";
 import { runPatchTool, undoLastPatch, hasPatchToUndo } from "./patches.js";
 import { runHealthCheck } from "./health.js";
+import { captureScroll, restoreScroll, showUndoToast, wireListKeys, selectNumbersOnFocus, upgradeTooltips } from "./ux.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -204,7 +205,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   };
 
   /** "domains" | "events" | "buildings" | "transformations" | "factions" | "tools" */
-  #section = "domains";
+  #section = KingdomConfigApp.#lastSection ?? "domains";
 
   /** Which collapsible sections are open, by data-remember key, so they
    *  stay how the GM left them across re-renders. */
@@ -214,6 +215,13 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** True once anything in the open editor has been typed into. */
   #dirty = false;
   #guardWired = false;
+  /** Scroll positions from just before a re-render, and which item the
+   *  editor was showing then (its scroll is only kept for the same item). */
+  #scrollMemo = null;
+  #listKeysWired = false;
+  #renderedEditKey = null;
+  /** The tab the GM was last on, kept when the window is closed and reopened. */
+  static #lastSection = null;
 
   #domains = null;
   #events = null;
@@ -433,6 +441,37 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return context;
   }
 
+  #editKey() {
+    const editing = this.#editingDomain ?? this.#editingEvent ?? this.#editingBuilding ?? this.#editingTransformation ?? this.#editingFaction;
+    return `${this.#section}:${editing?.id ?? ""}`;
+  }
+
+  async _preRender(context, options) {
+    await super._preRender(context, options);
+    this.#scrollMemo = this.element ? { saved: captureScroll(this.element), editKey: this.#renderedEditKey } : null;
+  }
+
+  /** Keeps the list where it was, and the editor too if it's still on the
+   *  same item. A newly opened item starts at the top, and its row is
+   *  brought into view if it was off-screen. */
+  #restoreScroll() {
+    const key = this.#editKey();
+    const memo = this.#scrollMemo;
+    const sameItem = memo?.editKey === key;
+    restoreScroll(this.element, memo?.saved, (el) => !sameItem && !!el.closest(".kc-editor"));
+    if (!sameItem) {
+      const row = this.element.querySelector(".kc-item.is-active");
+      const list = row?.closest(".kc-list");
+      if (row && list) {
+        const r = row.getBoundingClientRect();
+        const l = list.getBoundingClientRect();
+        if (r.top < l.top + 48 || r.bottom > l.bottom) list.scrollTop += r.top - l.top - l.height / 3;
+      }
+    }
+    this.#renderedEditKey = key;
+    this.#scrollMemo = null;
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
     registerModuleWindow(this);
@@ -495,6 +534,13 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
 
     this.#wireLayout();
+    selectNumbersOnFocus(this.element);
+    upgradeTooltips(this.element);
+    if (!this.#listKeysWired) {
+      this.#listKeysWired = true;
+      wireListKeys(this.element);
+    }
+    this.#restoreScroll();
 
     // game.settings.set on a "world" scope setting is already GM-only at
     // the engine level, but bail out visibly rather than showing a broken
@@ -514,6 +560,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static #onSelectSection(event, target) {
     this.#section = target.dataset.section;
+    KingdomConfigApp.#lastSection = this.#section;
     this.#editingDomain = null;
     this.#editingEvent = null;
     this.#editingBuilding = null;
@@ -570,18 +617,25 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onDeleteDomain(event, target) {
     const id = target.dataset.domainId;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Delete Domain" },
-      content: "<p>Delete this domain? This goes live immediately and can't be undone.</p>"
-    });
-    if (!confirmed) return;
-
+    const index = this.#domains.findIndex((d) => d.id === id);
+    if (index === -1) return;
+    const removed = this.#domains[index];
     this.#domains = this.#domains.filter((d) => d.id !== id);
     if (this.#editingDomain?.id === id) this.#editingDomain = null;
     await setDomains(this.#domains);
     KingdomConfigApp.#broadcastChange();
-    this.render();
+    await this.render();
+    // No "are you sure?": deleting is instant and can be undone for a few seconds.
+    showUndoToast(this.element, `Deleted "${removed.name || "Untitled"}"`, async () => {
+      const list = getDomains();
+      if (!list.some((d) => d.id === removed.id)) list.splice(Math.min(index, list.length), 0, removed);
+      await setDomains(list);
+      KingdomConfigApp.#broadcastChange();
+      this.render();
+      ui.notifications.info(`Restored "${removed.name || "Untitled"}".`);
+    });
   }
+
 
   static #onCancelDomain() {
     this.#editingDomain = null;
@@ -681,18 +735,25 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onDeleteEvent(event, target) {
     const id = target.dataset.eventId;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Delete Event" },
-      content: "<p>Delete this event? This goes live immediately and can't be undone.</p>"
-    });
-    if (!confirmed) return;
-
+    const index = this.#events.findIndex((e) => e.id === id);
+    if (index === -1) return;
+    const removed = this.#events[index];
     this.#events = this.#events.filter((e) => e.id !== id);
     if (this.#editingEvent?.id === id) this.#editingEvent = null;
     await setEvents(this.#events);
     KingdomConfigApp.#broadcastChange();
-    this.render();
+    await this.render();
+    // No "are you sure?": deleting is instant and can be undone for a few seconds.
+    showUndoToast(this.element, `Deleted "${removed.title || "Untitled"}"`, async () => {
+      const list = getEvents();
+      if (!list.some((e) => e.id === removed.id)) list.splice(Math.min(index, list.length), 0, removed);
+      await setEvents(list);
+      KingdomConfigApp.#broadcastChange();
+      this.render();
+      ui.notifications.info(`Restored "${removed.title || "Untitled"}".`);
+    });
   }
+
 
   static #onCancelEvent() {
     this.#editingEvent = null;
@@ -1149,18 +1210,25 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onDeleteBuilding(event, target) {
     const id = target.dataset.buildingId;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Delete Building" },
-      content: "<p>Delete this building? This goes live immediately and can't be undone.</p>"
-    });
-    if (!confirmed) return;
-
+    const index = this.#buildings.findIndex((b) => b.id === id);
+    if (index === -1) return;
+    const removed = this.#buildings[index];
     this.#buildings = this.#buildings.filter((b) => b.id !== id);
     if (this.#editingBuilding?.id === id) this.#editingBuilding = null;
     await setBuildings(this.#buildings);
     KingdomConfigApp.#broadcastChange();
-    this.render();
+    await this.render();
+    // No "are you sure?": deleting is instant and can be undone for a few seconds.
+    showUndoToast(this.element, `Deleted "${removed.name || "Untitled"}"`, async () => {
+      const list = getBuildings();
+      if (!list.some((b) => b.id === removed.id)) list.splice(Math.min(index, list.length), 0, removed);
+      await setBuildings(list);
+      KingdomConfigApp.#broadcastChange();
+      this.render();
+      ui.notifications.info(`Restored "${removed.name || "Untitled"}".`);
+    });
   }
+
 
   static #onCancelBuilding() {
     this.#editingBuilding = null;
@@ -1282,18 +1350,25 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onDeleteTransformation(event, target) {
     const id = target.dataset.transformationId;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Delete Transformation" },
-      content: "<p>Delete this transformation? Any research node granting it will just show it as unavailable. This goes live immediately and can't be undone.</p>"
-    });
-    if (!confirmed) return;
-
+    const index = this.#transformations.findIndex((t) => t.id === id);
+    if (index === -1) return;
+    const removed = this.#transformations[index];
     this.#transformations = this.#transformations.filter((t) => t.id !== id);
     if (this.#editingTransformation?.id === id) this.#editingTransformation = null;
     await setTransformations(this.#transformations);
     KingdomConfigApp.#broadcastChange();
-    this.render();
+    await this.render();
+    // No "are you sure?": deleting is instant and can be undone for a few seconds.
+    showUndoToast(this.element, `Deleted "${removed.name || "Untitled"}"`, async () => {
+      const list = getTransformations();
+      if (!list.some((t) => t.id === removed.id)) list.splice(Math.min(index, list.length), 0, removed);
+      await setTransformations(list);
+      KingdomConfigApp.#broadcastChange();
+      this.render();
+      ui.notifications.info(`Restored "${removed.name || "Untitled"}".`);
+    });
   }
+
 
   static #onCancelTransformation() {
     this.#editingTransformation = null;
@@ -1364,18 +1439,25 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onDeleteFaction(event, target) {
     const id = target.dataset.factionId;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "Delete Faction" },
-      content: "<p>Delete this faction? Any buildings or abilities referencing it will just show \"None\" until reassigned. This goes live immediately and can't be undone.</p>"
-    });
-    if (!confirmed) return;
-
+    const index = this.#factions.findIndex((f) => f.id === id);
+    if (index === -1) return;
+    const removed = this.#factions[index];
     this.#factions = this.#factions.filter((f) => f.id !== id);
     if (this.#editingFaction?.id === id) this.#editingFaction = null;
     await setFactions(this.#factions);
     KingdomConfigApp.#broadcastChange();
-    this.render();
+    await this.render();
+    // No "are you sure?": deleting is instant and can be undone for a few seconds.
+    showUndoToast(this.element, `Deleted "${removed.name || "Untitled"}"`, async () => {
+      const list = getFactions();
+      if (!list.some((f) => f.id === removed.id)) list.splice(Math.min(index, list.length), 0, removed);
+      await setFactions(list);
+      KingdomConfigApp.#broadcastChange();
+      this.render();
+      ui.notifications.info(`Restored "${removed.name || "Untitled"}".`);
+    });
   }
+
 
   static #onCancelFaction() {
     this.#editingFaction = null;
@@ -1870,6 +1952,19 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       return;
     }
 
+    // Escape closes the open editor (when you're not in the middle of
+    // typing, and no menu or dialog is open). Unsaved changes still ask.
+    if (ev.key === "Escape" && !t?.closest?.("input, textarea, select, [contenteditable='true'], .rk-rte__menu, [aria-expanded='true']")) {
+      const panel = this.element.querySelector(".kc-body:not([hidden])");
+      const close = panel?.querySelector('.kc-savebar [data-action^="cancel"]');
+      if (close) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        close.click();
+      }
+      return;
+    }
+
     // Enter in the kingdom name box saves it.
     if (t?.id === "kingdom-name-input" && ev.key === "Enter") {
       ev.preventDefault();
@@ -2116,28 +2211,28 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static #onDuplicateDomain(event, target) {
     const src = this.#domains.find((d) => d.id === target.dataset.domainId);
-    if (!src) return;
+    if (!src) return void ui.notifications.info("Save it first, then you can duplicate it.");
     const copy = foundry.utils.deepClone(src);
     this.#openCopy("domain", { ...copy, id: foundry.utils.randomID(), name: `${src.name} (copy)` }, src.name);
   }
 
   static #onDuplicateEvent(event, target) {
     const src = this.#events.find((e) => e.id === target.dataset.eventId);
-    if (!src) return;
+    if (!src) return void ui.notifications.info("Save it first, then you can duplicate it.");
     const copy = foundry.utils.deepClone(src);
     this.#openCopy("event", { ...copy, id: foundry.utils.randomID(), title: `${src.title || "Untitled"} (copy)` }, src.title || "Untitled");
   }
 
   static #onDuplicateBuilding(event, target) {
     const src = this.#buildings.find((b) => b.id === target.dataset.buildingId);
-    if (!src) return;
+    if (!src) return void ui.notifications.info("Save it first, then you can duplicate it.");
     const copy = foundry.utils.deepClone(src);
     this.#openCopy("building", { ...copy, id: foundry.utils.randomID(), name: `${src.name} (copy)` }, src.name);
   }
 
   static #onDuplicateFaction(event, target) {
     const src = this.#factions.find((f) => f.id === target.dataset.factionId);
-    if (!src) return;
+    if (!src) return void ui.notifications.info("Save it first, then you can duplicate it.");
     const copy = foundry.utils.deepClone(src);
     this.#openCopy(
       "faction",

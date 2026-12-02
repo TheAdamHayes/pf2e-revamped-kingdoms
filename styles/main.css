@@ -6740,3 +6740,154 @@ span.event-choice__btn { cursor: default; }
 .kingdom-app .rk-node-sync button:disabled { opacity: 0.45; cursor: not-allowed; }
 .kingdom-app .rk-node-sync__hint { flex-basis: 100%; opacity: 0.75; font-size: 0.85em; }
 .kingdom-app .rk-node-sync__hint:empty { display: none; }
+
+/* List rows: no half-width ring when clicking a row. Keyboard users get
+   one ring round the whole row instead. */
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-item__main:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-item:has(.kc-item__main:focus-visible) {
+  outline: 2px solid var(--kc-accent);
+  outline-offset: -1px;
+}
+
+/* ==========================================================================
+   Polish: small touches that add up
+   ========================================================================== */
+
+/* Undo toast (bottom of the window, like Notion's "Deleted. Undo") */
+.rk-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 9px 8px 9px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(24, 22, 28, 0.96);
+  color: #f2ece0;
+  font-size: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.18s ease;
+}
+.rk-toast.is-in { transform: translate(-50%, 0); opacity: 1; }
+.rk-toast > i { color: rgba(255, 255, 255, 0.55); }
+.rk-toast__msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-toast button {
+  flex: none;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  line-height: 1;
+}
+.rk-toast .rk-toast__undo { padding: 7px 10px; color: #e8b651; font-weight: 700; }
+.rk-toast__undo:hover, .rk-toast__undo:focus-visible { background: rgba(232, 182, 81, 0.15); }
+.rk-toast__undo kbd {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(232, 182, 81, 0.35);
+  background: none;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(232, 182, 81, 0.85);
+}
+.rk-toast .rk-toast__close { padding: 7px 9px; opacity: 0.6; }
+.rk-toast__close:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.rk-toast__timer {
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: #e8b651;
+  transform-origin: left;
+  animation: rk-toast-timer linear forwards;
+}
+@keyframes rk-toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Collapsible sections ease open instead of snapping */
+.kingdom-app :is(.kc-screen, .rk-modern) details[open] > .kc-section__body {
+  animation: rk-reveal 0.18s ease-out;
+}
+@keyframes rk-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Small buttons give a little press */
+.kingdom-app :is(.kc-screen, .rk-modern) :is(.kc-icon, .kc-mini-btn, .kc-browse-btn, .kc-new-btn, .kc-add-btn, .kc-tab):active:not(:disabled) {
+  transform: scale(0.96);
+}
+.kingdom-app :is(.kc-screen, .rk-modern) :is(.kc-icon, .kc-mini-btn, .kc-browse-btn, .kc-new-btn, .kc-add-btn, .kc-tab) {
+  transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Numbers line up and don't jiggle as they change */
+.kingdom-app :is(.stat-badge, .kc-count, .kc-stepper, .turn-chip, .research-points, input[type="number"]),
+.rk-report { font-variant-numeric: tabular-nums; }
+
+/* Headings break evenly, paragraphs avoid one-word last lines */
+.kingdom-app :is(h1, h2, h3, .kc-hero__title, .kc-section__title) { text-wrap: balance; }
+.kingdom-app :is(p, .kc-section__note, .kc-section__desc, .kc-field-hint) { text-wrap: pretty; }
+
+/* Text selection and the typing caret in the kingdom's gold */
+.kingdom-app ::selection { background: rgba(232, 182, 81, 0.32); color: inherit; }
+.kingdom-app :is(input, textarea, [contenteditable="true"]) { caret-color: #e8b651; }
+
+/* Thin, quiet scrollbars that only show colour on hover */
+.kingdom-app :is(.kc-list, .kc-editor, .research-editor) { scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
+.kingdom-app :is(.kc-list, .kc-editor, .research-editor):hover { scrollbar-color: rgba(232, 182, 81, 0.35) transparent; }
+
+/* Keyboard hint chips */
+.kingdom-app kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+  font-size: 0.85em;
+  font-family: inherit;
+}
+
+/* Search box shows its shortcut until you start typing */
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-search__input { padding-right: 32px; }
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-search::after {
+  content: "/";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--kc-faint, rgba(255, 255, 255, 0.5));
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-search:focus-within::after,
+.kingdom-app :is(.kc-screen, .rk-modern) .kc-search:has(input:not(:placeholder-shown))::after { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-toast, .rk-toast__timer,
+  .kingdom-app :is(.kc-screen, .rk-modern) details[open] > .kc-section__body,
+  .kingdom-app :is(.kc-screen, .rk-modern) :is(.kc-icon, .kc-mini-btn, .kc-browse-btn, .kc-new-btn, .kc-add-btn, .kc-tab) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

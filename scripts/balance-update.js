@@ -30,7 +30,7 @@ import {
 } from "./data.js";
 import { recordGmAdjustment } from "./turn-report.js";
 import { MERCHANT_CREDIT_LADDER } from "./merchant-credit.js";
-import { getFactions, setFactions } from "./data.js";
+import { getFactions, setFactions, getEvents, setEvents } from "./data.js";
 
 const clone = (v) => foundry.utils.deepClone(v);
 
@@ -40,6 +40,19 @@ const MERCHANTS_GUILD_TEXT =
   "<ul><li>Whenever a district would produce KW, it instead produces an amount of KW at the start of the Kingdom Turn in accordance with this charter building's effect.</li>" +
   "<li>A district produces +1 KW at the start of the Kingdom Turn for each unique district with the [Civic] trait that is adjacent to it.</li></ul>";
 const norm = (s) => String(s ?? "").trim().toLowerCase();
+/** How many times "citizens" appears in text people read (ids skipped). */
+function countCitizens() {
+  let n = 0;
+  const walk = (v, key = "") => {
+    if (typeof v === "string") {
+      if (!/id$|ids$|^id/i.test(key)) n += (v.match(/\bcitizens\b/gi) ?? []).length;
+    } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  walk(getEvents());
+  walk(getFactions());
+  return n;
+}
 const findMerchants = (factions) =>
   factions.find((f) => f.id === "merchants") ?? factions.find((f) => /merchant/i.test(f.name ?? "") && (f.tier ?? "main") === "main") ?? null;
 const defaultAbility = (domainId, title) =>
@@ -216,7 +229,6 @@ export const BALANCE_CHANGES = [
   },
   {
     id: "merchant-credit",
-    defaultOn: true,
     label: "Give the Merchants the credit ladder (automated)",
     detail: "Replaces their mood ladder with the credit ladder and switches on its automation: ±1 KW, a 5 KW line of credit at +2, loans called in at -2, a half-price building at +3.",
     available: () => !!findMerchants(getFactions()),
@@ -231,6 +243,31 @@ export const BALANCE_CHANGES = [
       f.ladderRule = "merchant-credit";
       await setFactions(factions);
       log.push(`${f.name}: credit ladder added and automated`);
+    }
+  },
+  {
+    id: "citizens-to-settlers",
+    defaultOn: true,
+    label: 'Change "Citizens" to "Settlers" in events and factions',
+    detail: "Rewrites the word wherever it appears in event text, choices, petitions, quest stages and faction ladders, so it matches your Settlers faction.",
+    available: () => countCitizens() > 0,
+    unavailableText: 'nothing in this world says "Citizens".',
+    async apply(log) {
+      const fix = (v) => {
+        if (typeof v === "string") return v.replace(/\bCitizens\b/g, "Settlers").replace(/\bcitizens\b/g, "settlers").replace(/\bCITIZENS\b/g, "SETTLERS");
+        if (Array.isArray(v)) return v.map(fix);
+        if (v && typeof v === "object") {
+          const out = {};
+          // ids and links stay as they are, only words people read change
+          for (const [k, x] of Object.entries(v)) out[k] = /id$|ids$|^id/i.test(k) ? x : fix(x);
+          return out;
+        }
+        return v;
+      };
+      const before = countCitizens();
+      await setEvents(fix(getEvents()));
+      await setFactions(fix(getFactions()));
+      log.push(`Changed ${before} mention${before === 1 ? "" : "s"} of "Citizens" to "Settlers"`);
     }
   },
   {

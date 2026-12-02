@@ -20,6 +20,7 @@ import {
 } from "./data.js";
 import { registerModuleWindow, unregisterModuleWindow, refreshAllKingdomApps } from "./kingdom.js";
 import { mountRichText, setRichTextValue } from "./rich-text.js";
+import { captureScroll, restoreScroll, selectNumbersOnFocus, upgradeTooltips } from "./ux.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -164,6 +165,17 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #editingNode = null;
   #editingRegion = null;
   #editingConfig = false;
+  #scrollMemo = null;
+  #renderedEditKey = null;
+
+  #editKey() {
+    return this.#editingNode?.id ?? this.#editingRegion?.id ?? (this.#editingConfig ? "config" : "");
+  }
+
+  async _preRender(context, options) {
+    await super._preRender(context, options);
+    this.#scrollMemo = this.element ? { saved: captureScroll(this.element), editKey: this.#renderedEditKey } : null;
+  }
   
   #dragNodeId = null;
   #dragOffset = { x: 0, y: 0 };
@@ -300,6 +312,16 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender(context, options);
     openResearchApps.add(this);
     registerModuleWindow(this);
+    {
+      // Side editors keep their scroll while editing the same thing.
+      const key = this.#editKey();
+      const memo = this.#scrollMemo;
+      restoreScroll(this.element, memo?.saved, (el) => memo?.editKey !== key && !!el.closest(".research-editor"));
+      this.#renderedEditKey = key;
+      this.#scrollMemo = null;
+      selectNumbersOnFocus(this.element);
+      upgradeTooltips(this.element);
+    }
     
     this.#wireNodeInteraction();
     this.#wireNodeLinking();

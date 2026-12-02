@@ -19,7 +19,7 @@ export const PACK_FACTIONS = [
     key: "citizens",
     guess: ["citizen", "settler"],
     data: {
-      name: "The Citizens",
+      name: "The Settlers",
       tier: "main",
       leaderName: "Ilse Varnholt",
       leaderTitle: "Mayor",
@@ -29,15 +29,15 @@ export const PACK_FACTIONS = [
       ladder: {
         "-3": "Unrest in the streets. You have one less kingdom action next turn.",
         "-2": "Housing Districts produce 1 less KW each, to a minimum of 0.",
-        "-1": "Levying taxes from the Citizens gives 1 less KW.",
+        "-1": "Levying taxes from the Settlers gives 1 less KW.",
         1: "Hosting a Festival costs 1 less KW.",
         2: "Housing Districts produce +1 KW each.",
-        3: "The Citizens form a militia. Once per kingdom turn, one combat is one tier easier."
+        3: "The Settlers form a militia. Once per kingdom turn, one combat is one tier easier."
       },
       favour: {
         title: "Barn Raising",
         costs: [1],
-        description: "<p>The Citizens lend a hand. Select a Housing or Food district under construction. It finishes one kingdom turn sooner.</p>"
+        description: "<p>The Settlers lend a hand. Select a Housing or Food district under construction. It finishes one kingdom turn sooner.</p>"
       },
       storyHigh: "#story-citizens-high",
       storyLow: "#story-citizens-low"
@@ -195,7 +195,7 @@ export const PACK_EVENTS = [
     ],
     forbidsMemories: ["felled the Old Mother Oak", "spared the Old Mother Oak"],
     body:
-      "<p>The <strong>Citizens</strong> want to clear the old grove north of the lodges for farmland. It's good soil, and there are families waiting for land.</p><p>The <strong>Woodsmen</strong> say the Old Mother Oak was standing before Brevoy had a name. Hesta has planted herself in front of it and isn't moving.</p><p>Will you clear the grove, spare it, or find the farmers somewhere else?</p>",
+      "<p>The <strong>Settlers</strong> want to clear the old grove north of the lodges for farmland. It's good soil, and there are families waiting for land.</p><p>The <strong>Woodsmen</strong> say the Old Mother Oak was standing before Brevoy had a name. Hesta has planted herself in front of it and isn't moving.</p><p>Will you clear the grove, spare it, or find the farmers somewhere else?</p>",
     choices: [
       {
         label: "Clear the grove",
@@ -209,7 +209,7 @@ export const PACK_EVENTS = [
       },
       {
         label: "Find them other land",
-        text: "It costs you now, and the Citizens will hold you to it.",
+        text: "It costs you now, and the Settlers will hold you to it.",
         effects: [fx.kw(-2), fx.remember("spared the Old Mother Oak"), fx.petition("#petition-scrubland")]
       }
     ]
@@ -299,7 +299,7 @@ export const PACK_EVENTS = [
       },
       {
         label: "Send them away",
-        text: "The Citizens sleep easier. Mikmek doesn't forget.",
+        text: "The Settlers sleep easier. Mikmek doesn't forget.",
         effects: [fx.happy("@citizens", 1), fx.remember("met the Sootscales"), fx.remember("turned away the Sootscales")]
       },
       {
@@ -393,7 +393,7 @@ export const PACK_EVENTS = [
     art: `${IMG}/buildings/Bazaar.webp`,
     type: "petition",
     factionConditions: [{ factionId: "@citizens", op: "present" }],
-    body: "<p>Carts coming up from Oleg's are being stopped on the south road and the drivers robbed. The Citizens want it stopped, and so does Oleg.</p><p>Deal with the bandits.</p>",
+    body: "<p>Carts coming up from Oleg's are being stopped on the south road and the drivers robbed. The Settlers want it stopped, and so does Oleg.</p><p>Deal with the bandits.</p>",
     petition: {
       factionId: "@citizens",
       turns: 2,
@@ -412,8 +412,8 @@ export const PACK_EVENTS = [
     type: "questline",
     featuredFactionIds: ["@citizens"],
     stages: [
-      { title: "", art: "", tintColor: "", body: "<p>The Citizens want a town charter of their own, with a council and a seal. Ilse wants you there when they sign it.</p>" },
-      { title: "The Signing", art: "", tintColor: "", body: "<p>The charter is signed in the square and half the kingdom turns out to watch. The Citizens will remember who stood with them.</p>" }
+      { title: "", art: "", tintColor: "", body: "<p>The Settlers want a town charter of their own, with a council and a seal. Ilse wants you there when they sign it.</p>" },
+      { title: "The Signing", art: "", tintColor: "", body: "<p>The charter is signed in the square and half the kingdom turns out to watch. The Settlers will remember who stood with them.</p>" }
     ],
     choices: [{ label: "Sign it with them", text: "", effects: [fx.kw(5), fx.remember("the town charter")] }]
   }),
@@ -426,7 +426,7 @@ export const PACK_EVENTS = [
     type: "questline",
     featuredFactionIds: ["@citizens"],
     stages: [
-      { title: "", art: "", tintColor: "", body: "<p>There's no bread in the market and the Citizens blame you. A crowd has gathered outside the hall, and someone has put a stone through the window.</p>" },
+      { title: "", art: "", tintColor: "", body: "<p>There's no bread in the market and the Settlers blame you. A crowd has gathered outside the hall, and someone has put a stone through the window.</p>" },
       { title: "The Morning After", art: "", tintColor: "", body: "<p>The crowd is still there in the morning, and it's bigger. You'll need to give them something.</p>" }
     ],
     choices: [
@@ -461,7 +461,7 @@ export const PACK_EVENTS = [
     ],
     choices: [
       { label: "Pay them", text: "", effects: [fx.kw(-5), fx.happy("@stonemasons", 2)] },
-      { label: "Wait them out", text: "The Citizens think the guild's been greedy anyway.", effects: [fx.happy("@citizens", 1), fx.remember("waited out the guild")] }
+      { label: "Wait them out", text: "The Settlers think the guild's been greedy anyway.", effects: [fx.happy("@citizens", 1), fx.remember("waited out the guild")] }
     ]
   }),
   ev("story-woodsmen-high", {

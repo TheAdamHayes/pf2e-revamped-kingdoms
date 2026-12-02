@@ -49,6 +49,7 @@ import {
 import { KingdomConfigApp } from "./kingdom-config.js";
 import { animateRichText } from "./rich-text.js";
 import { computeDistrictIncome } from "./income.js";
+import { captureScroll, restoreScroll, upgradeTooltips } from "./ux.js";
 import { applyCreditAtEndTurn } from "./merchant-credit.js";
 import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML, recordGmAdjustment } from "./turn-report.js";
 import {
@@ -840,6 +841,14 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     return Math.max(8, Math.min(88, BASELINE_PERCENT - (happiness / HAPPINESS_MAX) * 40));
   }
 
+  /** Re-renders (every save, every refresh from another player) used to
+   *  jump every scrolled list back to the top. */
+  #scrollMemo = null;
+  async _preRender(context, options) {
+    await super._preRender(context, options);
+    this.#scrollMemo = this.element ? captureScroll(this.element) : null;
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
     registerModuleWindow(this);
@@ -867,6 +876,9 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
         this.#placements = makeEmptyPlacements();
       }
     }
+    restoreScroll(this.element, this.#scrollMemo);
+    this.#scrollMemo = null;
+    upgradeTooltips(this.element);
   }
 
   _onClose(options) {
