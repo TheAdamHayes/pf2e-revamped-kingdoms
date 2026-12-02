@@ -131,7 +131,8 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       zoomOut: ResearchTreeApp.#onZoomOut,
       zoomReset: ResearchTreeApp.#onZoomReset,
       togglePointsEditor: ResearchTreeApp.#onTogglePointsEditor,
-      savePoints: ResearchTreeApp.#onSavePoints
+      savePoints: ResearchTreeApp.#onSavePoints,
+      stepNumber: ResearchTreeApp.#onStepNumber
     }
   };
 
@@ -271,7 +272,13 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
         .map((n) => ({ id: n.id, name: n.name, checked: (this.#editingNode.prerequisites ?? []).includes(n.id) })),
       buildingChoices: getBuildings().map((b) => ({ id: b.id, name: b.name, selected: this.#editingNode.grantsBuildingId === b.id })),
       transformationChoices: getTransformations().map((t) => ({ id: t.id, name: t.name, selected: this.#editingNode.grantsTransformationId === t.id })),
-      domainChoices: getDomains().map((d) => ({ id: d.id, name: d.name, selected: this.#editingNode.grantsDomainId === d.id }))
+      domainChoices: getDomains().map((d) => ({ id: d.id, name: d.name, selected: this.#editingNode.grantsDomainId === d.id })),
+      tierChoices: Object.entries(TIER_SCALE).map(([id, scale]) => ({
+        id,
+        scale,
+        label: id[0].toUpperCase() + id.slice(1),
+        checked: (this.#editingNode.tier || DEFAULT_TIER) === id
+      }))
     } : null;
     
     context.editingRegion = this.#editingRegion ? {
@@ -317,7 +324,60 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (el && disp) el.addEventListener("input", () => { disp.textContent = `${el.value}%`; });
     }
 
+    this.#wireModernEditor();
+
     if (!game.user.isGM) this.#editMode = false;
+  }
+
+  /** Which editor sections are open, kept across re-renders. */
+  #openSections = new Map();
+
+  /** Live preview, remembered sections and the unsaved-changes note in
+   *  the side editors. */
+  #wireModernEditor() {
+    const root = this.element;
+    for (const det of root.querySelectorAll(".research-editor details[data-remember]")) {
+      const key = det.dataset.remember;
+      if (this.#openSections.has(key)) det.open = this.#openSections.get(key);
+      det.addEventListener("toggle", () => this.#openSections.set(key, det.open));
+    }
+    for (const title of root.querySelectorAll(".research-editor [data-hero-title]")) {
+      const src = root.querySelector(title.dataset.heroTitle);
+      src?.addEventListener("input", () => (title.textContent = src.value.trim()));
+    }
+    for (const cost of root.querySelectorAll(".research-editor [data-hero-cost]")) {
+      const src = root.querySelector(cost.dataset.heroCost);
+      src?.addEventListener("input", () => (cost.textContent = src.value || "0"));
+    }
+    for (const img of root.querySelectorAll(".research-editor [data-hero-img]")) {
+      const src = root.querySelector(img.dataset.heroImg);
+      const thumb = root.querySelector(`[data-thumb-for="${src?.id}"]`);
+      src?.addEventListener("input", () => {
+        const v = src.value.trim();
+        img.style.backgroundImage = v ? `url('${v}')` : "";
+        if (thumb) thumb.style.backgroundImage = v ? `url('${v}')` : "";
+      });
+    }
+    const editor = root.querySelector(".research-editor--modern .kc-savebar")?.closest(".research-editor");
+    if (editor) {
+      const bar = editor.querySelector(".kc-savebar");
+      const status = bar.querySelector(".kc-savebar__status");
+      const markDirty = (ev) => {
+        if (ev.target.closest?.(".kc-search")) return;
+        bar.classList.add("is-dirty");
+        if (status) status.textContent = "Unsaved changes";
+      };
+      editor.addEventListener("input", markDirty);
+      editor.addEventListener("change", markDirty);
+    }
+  }
+
+  static #onStepNumber(event, target) {
+    const input = this.element.querySelector(`#${target.dataset.target}`);
+    if (!input) return;
+    const min = input.min === "" ? -Infinity : Number(input.min);
+    input.value = String(Math.max(min, (Number(input.value) || 0) + (Number(target.dataset.step) || 0)));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
   _onClose(options) {
@@ -338,6 +398,17 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #wireDeleteKey() {
     if (this.#onKeyDown) document.removeEventListener("keydown", this.#onKeyDown);
     this.#onKeyDown = (event) => {
+      // Ctrl+S / Cmd+S saves whichever side editor is open.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "s") {
+        if (!this.element?.isConnected || !game.user.isGM) return;
+        const save = this.element.querySelector('.research-editor [data-action="saveNode"], .research-editor [data-action="saveRegion"], .research-editor [data-action="saveConfig"]');
+        if (save) {
+          event.preventDefault();
+          event.stopPropagation();
+          save.click();
+        }
+        return;
+      }
       if (event.key !== "Delete") return;
       if (!this.#editMode || !game.user.isGM) return;
       if (!this.element?.isConnected) return;
@@ -485,7 +556,7 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!input) return;
     input.addEventListener("input", () => {
       const term = input.value.trim().toLowerCase();
-      for (const label of this.element.querySelectorAll(".research-editor__prereqs label")) {
+      for (const label of this.element.querySelectorAll(".research-editor__prereqs [data-node-name]")) {
         const name = label.dataset.nodeName?.toLowerCase() ?? "";
         label.hidden = term.length > 0 && !name.includes(term);
       }
@@ -1356,7 +1427,7 @@ export class ResearchTreeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       name,
       description: root.querySelector("#node-description")?.value.trim() ?? "",
       cost: Number(root.querySelector("#node-cost")?.value) || 0,
-      tier: root.querySelector("#node-tier")?.value || DEFAULT_TIER,
+      tier: root.querySelector('input[name="node-tier"]:checked')?.value || root.querySelector("#node-tier")?.value || DEFAULT_TIER,
       grantsLabel: root.querySelector("#node-grants")?.value.trim() ?? "",
       grantsBuildingId: root.querySelector("#node-grants-building")?.value || null,
       grantsTransformationId: root.querySelector("#node-grants-transformation")?.value || null,

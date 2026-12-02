@@ -40,9 +40,13 @@ import {
   getActiveEventChoice,
   setActiveEventChoice,
   getKingdomTurn,
-  setKingdomTurn
+  setKingdomTurn,
+  getTurnBaseline,
+  getLastTurnReport,
+  setLastTurnReport
 } from "./data.js";
 import { KingdomConfigApp } from "./kingdom-config.js";
+import { snapshotKingdom, duringTurnRows, startNewBaseline, maybeShowTurnReport, showTurnReport, reportChatHTML } from "./turn-report.js";
 import {
   tierOf,
   clampHappiness,
@@ -467,6 +471,7 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       applyKw: RevampedKingdomApp.#onApplyKw,
       applyHappiness: RevampedKingdomApp.#onApplyHappiness,
       finishTurn: RevampedKingdomApp.#onFinishTurn,
+      showTurnReport: RevampedKingdomApp.#onShowTurnReport,
       toggleShowMore: RevampedKingdomApp.#onToggleShowMore,
       setTaxLevel: RevampedKingdomApp.#onSetTaxLevel,
       applyLevy: RevampedKingdomApp.#onApplyLevy,
@@ -835,6 +840,9 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#wireResolveDrag();
     this.#wireWizardInputs();
     this.#wireStatBadge();
+
+    // A turn has just ended: show what happened, then move on to Decide.
+    maybeShowTurnReport(this.element, () => this.#switchTab("decide"));
 
     // A full re-render (GM published new data) happened while this player
     // had a domain open — rebuild the select view against the fresh data
@@ -2072,25 +2080,55 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
   static async #onFinishTurn() {
     if (!game.user.isGM) return;
     if (!(await RevampedKingdomApp.#confirmFinishTurn())) return;
+    const endingTurn = getKingdomTurn();
+    const baseline = getTurnBaseline();
+    const before = snapshotKingdom();
+    const duringRows = duringTurnRows(baseline, before);
+    const kwStart = baseline?.turn === endingTurn ? Number(baseline.kw) || 0 : null;
+
     const kingdomState = getKingdomState();
     const buildingDefs = getBuildings();
+    const defsById = new Map(buildingDefs.map((b) => [b.id, b]));
     const placed = getPlacedBuildings();
+    const incomeRows = [];
+    const newsRows = [];
 
-    const buildingIncome = placed
-      .filter((p) => (p.turnsRemaining ?? 0) <= 0)
-      .reduce((sum, p) => sum + (buildingDefs.find((b) => b.id === p.buildingId)?.kwPerTurn ?? 0), 0);
+    // Income from finished buildings, grouped by building for the report.
+    const byBuilding = new Map();
+    for (const p of placed) {
+      if ((p.turnsRemaining ?? 0) > 0) continue;
+      const def = defsById.get(p.buildingId);
+      if (!def?.kwPerTurn) continue;
+      const row = byBuilding.get(def.id) ?? { name: def.name, count: 0, total: 0 };
+      row.count += 1;
+      row.total += def.kwPerTurn;
+      byBuilding.set(def.id, row);
+    }
+    const buildingIncome = [...byBuilding.values()].reduce((sum, r) => sum + r.total, 0);
 
     // Storage buildings (Bank, or anything else given storageCapacity)
     // pay their bonus each turn they're kept completely full — actually
     // enforced now rather than being manual/GM-tracked flavor text.
     const storageIncome = placed.reduce((sum, p) => {
-      const def = buildingDefs.find((b) => b.id === p.buildingId);
+      const def = defsById.get(p.buildingId);
       const capacity = def?.storageCapacity ?? 0;
       if (capacity > 0 && (p.storedKw ?? 0) >= capacity) return sum + (def.storageBonusKw ?? 0);
       return sum;
     }, 0);
 
-    kingdomState.kw += kingdomState.kwDelta + buildingIncome + storageIncome + tradeIncome();
+    const trade = tradeIncomeRows();
+    const tradeTotal = trade.reduce((sum, r) => sum + r.total, 0);
+
+    if (kingdomState.kwDelta) {
+      incomeRows.push({ icon: "fa-scale-balanced", label: "Regular income and upkeep", value: kingdomState.kwDelta, unit: "KW", tone: kingdomState.kwDelta > 0 ? "good" : "bad" });
+    }
+    for (const r of byBuilding.values()) {
+      incomeRows.push({ icon: "fa-landmark", label: r.name, count: r.count > 1 ? r.count : undefined, detail: r.count > 1 ? `\u00d7${r.count}` : undefined, value: r.total, unit: "KW", tone: "good" });
+    }
+    if (storageIncome) incomeRows.push({ icon: "fa-vault", label: "Full storage bonus", value: storageIncome, unit: "KW", tone: "good" });
+    for (const r of trade) incomeRows.push({ icon: "fa-ship", label: `Trade with ${r.name}`, value: r.total, unit: "KW", tone: "good" });
+
+    kingdomState.kw += kingdomState.kwDelta + buildingIncome + storageIncome + tradeTotal;
     await setKingdomState(kingdomState);
 
     let bonusSlotsGranted = 0;
@@ -2099,11 +2137,12 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       if ((p.turnsRemaining ?? 0) > 0) p.turnsRemaining -= 1;
       if ((p.unavailableTurns ?? 0) > 0) p.unavailableTurns -= 1;
 
-      // Milestone Obelisk (or anything else tagged this way): the
-      // permanent +1 action slot is granted the moment construction
-      // actually finishes, not just when it's placed under construction.
       if (wasUnderConstruction && (p.turnsRemaining ?? 0) <= 0) {
-        const def = buildingDefs.find((b) => b.id === p.buildingId);
+        const def = defsById.get(p.buildingId);
+        newsRows.push({ icon: "fa-house-circle-check", label: `${def?.name ?? "A district"} finished building`, tone: "good" });
+        // Milestone Obelisk (or anything else tagged this way): the
+        // permanent +1 action slot is granted the moment construction
+        // actually finishes, not just when it's placed under construction.
         if (def?.grantsBonusActionSlot) bonusSlotsGranted += 1;
       }
     }
@@ -2111,44 +2150,59 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
 
     if (bonusSlotsGranted > 0) {
       await setBonusActionSlots(getBonusActionSlots() + bonusSlotsGranted);
-      ui.notifications.info(
-        `Construction complete on a building that grants bonus actions — the kingdom permanently gains +${bonusSlotsGranted} action(s) per turn!`
-      );
+      newsRows.push({ icon: "fa-bolt", label: "Extra kingdom action every turn", value: bonusSlotsGranted, unit: "", tone: "good" });
     }
 
     // Transformations (Architect's Special Modifications) tick down and
-    // complete the same turn Finish Turn already advances everything
-    // else on. Routed through the module API rather than importing
-    // hexes.js directly — hexes.js already imports refreshAllKingdomApps
-    // etc. from this file, so a direct import back would cycle; the
-    // rest of this app's hex-action triggers (#onTriggerMoveDistrict and
-    // friends, just above) already go through this same api indirection
-    // for that exact reason.
+    // complete the same turn. Routed through the module API rather than
+    // importing hexes.js directly, which would make an import cycle.
     const completedTransformations = (await game.modules.get(MODULE_ID)?.api?.completeDueTransformations?.()) ?? [];
-    if (completedTransformations.length > 0) {
-      ui.notifications.info(
-        `Transformation complete: ${completedTransformations.map((c) => c.name).join(", ")}.`
-      );
+    for (const c of completedTransformations) {
+      newsRows.push({ icon: "fa-arrows-rotate", label: `${c.name} transformation finished`, tone: "good" });
     }
 
     // Petitions run down a turn (any that run out fail), then any faction
     // that's just hit the top or bottom of its track lines up its story.
     const expired = await tickPetitions();
     for (const { petition, summary } of expired) {
+      newsRows.push({ icon: "fa-hourglass-end", label: `${petition.title} ran out of time`, detail: summary || undefined, tone: "bad" });
       await this.#postAuditMessage(`<strong>${escapeHTML(petition.title)}</strong> ran out of time. ${escapeHTML(summary)}`);
     }
     const arcs = await checkStoryArcs();
+    for (const a of arcs) newsRows.push({ icon: "fa-book-open", label: `${a.faction}: "${a.title}" is ready to run`, tone: "neutral" });
     if (arcs.length) {
       await whisperGM(
         `<p>${arcs.map((a) => `<strong>${escapeHTML(a.faction)}</strong>: "${escapeHTML(a.title)}" is lined up in the event picker.`).join("<br>")}</p>`
       );
     }
-    await setKingdomTurn(getKingdomTurn() + 1);
+    await setKingdomTurn(endingTurn + 1);
 
     await setResolveState({ entries: [], locked: false, resolving: false, step: 0 });
     await setActiveEventId(null);
     await setActiveEventPage(0);
     await setActiveEventChoice({});
+
+    const report = {
+      id: foundry.utils.randomID(),
+      turn: endingTurn,
+      nextTurn: endingTurn + 1,
+      kingdomName: getKingdomName(),
+      createdAt: Date.now(),
+      kwStart,
+      kwEnd: getKingdomState().kw,
+      sections: [
+        { title: "During the turn", rows: duringRows },
+        { title: "Income", rows: incomeRows },
+        { title: "News", rows: newsRows }
+      ]
+    };
+    await setLastTurnReport(report);
+    await startNewBaseline();
+    try {
+      await ChatMessage.create({ speaker: { alias: "Kingdom" }, content: reportChatHTML(report) });
+    } catch (err) {
+      console.warn("PF2e Revamped Kingdoms | Couldn't post the turn report to chat", err);
+    }
 
     refreshAllKingdomApps();
     broadcastRefresh();
@@ -2281,13 +2335,24 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
     if (due.length) {
       lines.push(`<p>Running out of time, and will fail: ${due.map((p) => escapeHTML(p.title)).join(", ")}.</p>`);
     }
-    lines.push("<p>The timeline and this turn's event will be cleared.</p>");
+    lines.push("<p>The timeline and this turn's event will be cleared, and everyone gets the turn report.</p>");
 
     return foundry.applications.api.DialogV2.confirm({
       window: { title: "Finish the kingdom turn?" },
       classes: ["pf2e-rk-dialog"],
       content: lines.join("")
     }).catch(() => false);
+  }
+
+  /** Shows the last end-of-turn report again (from the turn badge). */
+  static #onShowTurnReport() {
+    const report = getLastTurnReport();
+    if (!report?.id) {
+      ui.notifications.info("No turn has been ended yet.");
+      return;
+    }
+    if (this.element.querySelector(".rk-report")) return;
+    showTurnReport(this.element, report);
   }
 
   #wireWizardInputs() {

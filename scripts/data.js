@@ -967,6 +967,12 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "activeEventChoice", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, "kingdomTurn", { scope: "world", config: false, type: Number, default: 1 });
 
+  // End-of-turn report: a snapshot of the kingdom taken when a turn
+  // starts (so the report can say what changed during it), and the last
+  // report itself, which every client shows once.
+  game.settings.register(MODULE_ID, "turnBaseline", { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, "lastTurnReport", { scope: "world", config: false, type: Object, default: {} });
+
   // Per-person memory of the map tooltip on/off toggle, so it doesn't
   // switch itself back on every time someone reloads.
   game.settings.register(MODULE_ID, "tooltipsEnabled", {
@@ -1260,4 +1266,20 @@ export function getKingdomTurn() {
 }
 export async function setKingdomTurn(n) {
   await game.settings.set(MODULE_ID, "kingdomTurn", Math.max(1, Number(n) || 1));
+}
+
+/** Snapshot of the kingdom when the current turn began — see turn-report.js. */
+export function getTurnBaseline() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "turnBaseline") ?? {});
+}
+export async function setTurnBaseline(value) {
+  await game.settings.set(MODULE_ID, "turnBaseline", value ?? {});
+}
+
+/** The most recent end-of-turn report, shown once on every client. */
+export function getLastTurnReport() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "lastTurnReport") ?? {});
+}
+export async function setLastTurnReport(value) {
+  await game.settings.set(MODULE_ID, "lastTurnReport", value ?? {});
 }

@@ -1906,10 +1906,16 @@ function readTooltipSetting() {
   }
 }
 
+/** The castle (and its tools) only show on the kingdom map itself. */
+function onKingdomMap() {
+  return canvas?.scene?.name === TOOLTIP_SCENE_NAME;
+}
+
 function addKingdomControls(controls) {
   tooltipsEnabled = readTooltipSetting();
   try {
     if (Array.isArray(controls)) {
+      if (!onKingdomMap()) return;
       // Foundry 12 only: a new group there needs a canvas layer of its
       // own, so the two buttons sit in the token tools instead.
       const tokens = controls.find((c) => c.name === "token");
@@ -1924,7 +1930,7 @@ function addKingdomControls(controls) {
       title: "Kingdom",
       icon: "fa-solid fa-chess-rook",
       order: -1, // above Tokens, at the very top of the column
-      visible: true,
+      visible: onKingdomMap(),
       tools: {
         [OPEN_TOOL]: {
           name: OPEN_TOOL,
@@ -1955,6 +1961,14 @@ function addKingdomControls(controls) {
 export function registerKingdomControls() {
   Hooks.on("getSceneControlButtons", addKingdomControls);
 
+  // Rebuild the controls when the scene changes (or is renamed), so the
+  // castle appears on The Stolen Lands and disappears everywhere else.
+  const refresh = () => refreshKingdomControls();
+  Hooks.on("canvasReady", refresh);
+  Hooks.on("updateScene", (scene, changes) => {
+    if ("name" in (changes ?? {}) && scene.id === canvas?.scene?.id) refresh();
+  });
+
   // Sitting at the top shouldn't make the castle the menu people land in
   // when the world loads; if Foundry picks it on its own, step back to
   // Tokens once. Clicking the castle yourself works as normal afterwards.
@@ -1965,6 +1979,19 @@ export function registerKingdomControls() {
     const current = app?.control?.name ?? app?.activeControl;
     if (current === KINGDOM_CONTROL) app.activate?.({ control: "tokens" });
   });
+}
+
+function refreshKingdomControls() {
+  const controls = ui?.controls;
+  if (!controls) return;
+  try {
+    const current = controls.control?.name ?? controls.activeControl;
+    if (!onKingdomMap() && current === KINGDOM_CONTROL) controls.activate?.({ control: "tokens" });
+    if ((game.release?.generation ?? 12) >= 13) controls.render({ reset: true });
+    else controls.initialize?.();
+  } catch (err) {
+    console.warn("PF2e Revamped Kingdoms | Couldn't refresh the scene controls", err);
+  }
 }
 
 /** Called once from main.js when the game is ready. */

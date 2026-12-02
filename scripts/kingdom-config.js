@@ -27,9 +27,14 @@ import {
   getMemories,
   setMemories,
   getKingdomTurn,
-  getQuestlineProgress
+  getQuestlineProgress,
+  getActiveEventId,
+  setActiveEventId,
+  setActiveEventPage,
+  setActiveEventChoice
 } from "./data.js";
-import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow } from "./kingdom.js";
+import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, openOrFocusKingdomApp } from "./kingdom.js";
+import { rollInspiration } from "./inspiration.js";
 import {
   FACTION_TIERS,
   EFFECT_TYPES,
@@ -174,7 +179,10 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       moveRowUp: KingdomConfigApp.#onMoveRowUp,
       moveRowDown: KingdomConfigApp.#onMoveRowDown,
       toggleRow: KingdomConfigApp.#onToggleRow,
-      insertToken: KingdomConfigApp.#onInsertToken
+      insertToken: KingdomConfigApp.#onInsertToken,
+      runEvent: KingdomConfigApp.#onRunEvent,
+      rollInspiration: KingdomConfigApp.#onRollInspiration,
+      useInspiration: KingdomConfigApp.#onUseInspiration
     }
   };
 
@@ -1908,6 +1916,93 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     input.value = parts.join(", ");
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.focus();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Run an event straight from the editor, and random event ideas      */
+  /* ---------------------------------------------------------------- */
+
+  static async #onRunEvent() {
+    const ev = this.#editingEvent && this.#events.find((e) => e.id === this.#editingEvent.id);
+    if (!ev) return;
+    if (this.#dirty) {
+      ui.notifications.warn("Save first, so the players see your latest changes.");
+      return;
+    }
+    const current = getActiveEventId();
+    if (current && current !== ev.id) {
+      const currentTitle = this.#events.find((e) => e.id === current)?.title ?? "another event";
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Run this event?" },
+        content: `<p>"${escapeHTML(currentTitle)}" is on the Event screen right now. Swap it for "${escapeHTML(ev.title)}"?</p>`,
+        rejectClose: false
+      }).catch(() => false);
+      if (!ok) return;
+    }
+    await setActiveEventId(ev.id);
+    await setActiveEventPage(0);
+    await setActiveEventChoice({});
+    KingdomConfigApp.#broadcastChange();
+    openOrFocusKingdomApp("event");
+    ui.notifications.info(`"${ev.title}" is on the Event screen.`);
+  }
+
+  #inspiration = null;
+
+  static #onRollInspiration() {
+    const seed = rollInspiration();
+    this.#inspiration = seed;
+    const card = this.element.querySelector(".kc-body:not([hidden]) .kc-inspire__card");
+    if (!card) return;
+    card.querySelector(".kc-inspire__title").textContent = seed.title;
+    card.querySelector(".kc-inspire__setup").textContent = seed.setup;
+    card.querySelector(".kc-inspire__twist").textContent = `Twist: ${seed.twist}`;
+    card.querySelector(".kc-inspire__choices").textContent = `Choices: ${seed.choices.join(" / ")}`;
+    card.hidden = false;
+    card.classList.remove("kc-flash");
+    void card.offsetWidth;
+    card.classList.add("kc-flash");
+  }
+
+  static #onUseInspiration() {
+    const seed = this.#inspiration;
+    if (!seed) return;
+    const root = this.element;
+    const set = (el, value) => {
+      if (!el) return;
+      el.value = value;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const title = root.querySelector("#event-title-input");
+    if (title && !title.value.trim()) set(title, seed.title);
+
+    const plain = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = `<p>${plain(seed.setup)}</p>\n<p>${plain(seed.twist)}</p>`;
+    const type = root.querySelector(".event-type-radio:checked")?.value ?? "single";
+    if (type === "multiscreen" || type === "questline") {
+      KingdomConfigApp.#addRowFromTemplate.call(this, type === "multiscreen" ? "page" : "stage");
+      const list = root.querySelector(type === "multiscreen" ? "#pages-list" : "#stages-list");
+      const row = list?.lastElementChild;
+      set(row?.querySelector(type === "multiscreen" ? ".page-body" : ".stage-body"), html);
+    } else {
+      const body = root.querySelector("#event-body");
+      set(body, body?.value.trim() ? `${body.value.trim()}\n${html}` : html);
+    }
+
+    if (type !== "petition") {
+      for (const label of seed.choices) {
+        KingdomConfigApp.#onAddChoice.call(this);
+        const row = root.querySelector("#choices-list")?.lastElementChild;
+        set(row?.querySelector(".choice-label"), label);
+      }
+    }
+    root.querySelector(".kc-body:not([hidden]) .kc-inspire__card")?.setAttribute("hidden", "");
+    ui.notifications.info("Added the idea to this event. Tweak it however you like, then save.");
+  }
+
+  static #addRowFromTemplate(kind) {
+    if (kind === "page") KingdomConfigApp.#onAddPage.call(this);
+    else KingdomConfigApp.#onAddStage.call(this);
   }
 
   /* ---------------------------------------------------------------- */

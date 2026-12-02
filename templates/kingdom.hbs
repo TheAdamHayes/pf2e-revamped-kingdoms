@@ -22,6 +22,10 @@
       {{/each}}
     </div>
 
+    <button type="button" class="turn-chip {{#if isGM}}turn-chip--gm{{/if}}" data-action="showTurnReport" title="See the report from the end of last turn">
+      <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Turn {{kingdomTurn}}
+    </button>
+
     <h1 class="kingdom-header__title">{{kingdomName}}</h1>
 
     <button type="button" class="buildings-browser-btn" data-action="toggleBuildingsBrowser" title="View available buildings">&#127959;</button>
@@ -575,6 +579,7 @@
               <button type="button" class="event-scene__nav event-scene__nav--primary" data-action="advanceQuestline" {{#if currentEvent.isLastStage}}disabled{{/if}}>Advance Quest &rarr;</button>
             {{/if}}
             <button type="button" class="event-scene__change" data-action="changeEvent">Change Event</button>
+            <button type="button" class="event-scene__change event-scene__end" data-action="finishTurn" title="Collect this turn's income, tick everything down, and show the turn report">End Turn <i class="fa-solid fa-moon" aria-hidden="true"></i></button>
           </div>
         {{/if}}
       </div>
@@ -584,7 +589,10 @@
         {{#if isGM}}
           {{#if allEvents.length}}
             <div class="event-picker__random">
-              <button type="button" class="resolve-toolbar__btn resolve-toolbar__btn--primary" data-action="pickRandomEvent">Pick Random (Matching Kingdom State)</button>
+              <div class="event-picker__random-row">
+                <button type="button" class="resolve-toolbar__btn resolve-toolbar__btn--primary" data-action="pickRandomEvent"><i class="fa-solid fa-dice" aria-hidden="true"></i> Pick Random (Matching Kingdom State)</button>
+                <button type="button" class="resolve-toolbar__btn" data-action="finishTurn" title="No event this turn? End it here."><i class="fa-solid fa-moon" aria-hidden="true"></i> End Turn</button>
+              </div>
               <p class="kc-hint">Picks something that suits how the kingdom is doing right now: its KW, how the factions feel, and whether you're at war. You choose what suits each event in Kingdom Configuration.</p>
             </div>
             {{#if queuedEvents.length}}

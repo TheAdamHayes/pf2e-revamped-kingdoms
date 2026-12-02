@@ -7,6 +7,7 @@ import {
 } from "./kingdom.js";
 import { KingdomConfigApp } from "./kingdom-config.js";
 import { ResearchTreeApp, refreshAllResearchApps } from "./research.js";
+import { ensureTurnBaseline } from "./turn-report.js";
 import {
     registerSettings,
     MODULE_ID,
@@ -308,4 +309,8 @@ Hooks.once("ready", () => {
     });
 
     initHoverTooltips();
+
+    // The end-of-turn report compares against a snapshot taken when the
+    // turn started; make sure one exists for the turn we're on.
+    if (game.user === game.users.activeGM) ensureTurnBaseline().catch((err) => console.warn("PF2e Revamped Kingdoms | Couldn't record the turn baseline", err));
 });

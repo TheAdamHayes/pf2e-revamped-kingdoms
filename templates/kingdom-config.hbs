@@ -239,6 +239,11 @@
               <span class="kc-hero__kicker">{{#if editingEvent.isNew}}New event{{else}}Editing event{{/if}} &middot; preview</span>
               <h2 class="kc-hero__title" data-hero-title="#event-title-input" data-empty="Untitled event">{{editingEvent.title}}</h2>
             </div>
+            {{#unless editingEvent.isNew}}
+              <div class="kc-hero__actions">
+                <button type="button" class="kc-btn kc-btn--small" data-action="runEvent" title="Show this event on the Event screen right now"><i class="fa-solid fa-play" aria-hidden="true"></i> Run it now</button>
+              </div>
+            {{/unless}}
           </div>
 
           <details class="kc-section" data-remember="event-basics" open>
@@ -290,6 +295,20 @@
           <details class="kc-section" data-remember="event-story" open>
             <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span><span class="kc-section__text"><span class="kc-section__title">Story</span><span class="kc-section__desc">What the players read</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
             <div class="kc-section__body">
+              <div class="kc-inspire">
+                <button type="button" class="kc-add-btn" data-action="rollInspiration"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Roll for inspiration</button>
+                <div class="kc-inspire__card" hidden aria-live="polite">
+                  <span class="kc-inspire__kicker"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Idea</span>
+                  <p class="kc-inspire__title"></p>
+                  <p class="kc-inspire__setup"></p>
+                  <p class="kc-inspire__twist"></p>
+                  <p class="kc-inspire__choices"></p>
+                  <div class="kc-inspire__actions">
+                    <button type="button" class="kc-btn kc-btn--small" data-action="useInspiration"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Use this</button>
+                    <button type="button" class="kc-ghost" data-action="rollInspiration"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Roll again</button>
+                  </div>
+                </div>
+              </div>
               <div data-event-type-section="single,petition" {{#unless editingEvent.isSingleOrPetition}}hidden{{/unless}}>
                 <label>Text <span class="kc-field-hint">basic HTML works. For a petition, say what they're asking for.</span>
                   <textarea id="event-body" rows="7">{{editingEvent.body}}</textarea>

@@ -165,109 +165,148 @@
     </div>
 
     {{#if editingNode}}
-    <div class="research-editor">
-      <h3>{{#if editingNode._isNew}}New Node{{else}}Edit Node{{/if}}</h3>
-      <label>Name
-        <input type="text" id="node-name" value="{{editingNode.name}}">
-      </label>
-      <label>Description
-        <textarea id="node-description" rows="3">{{editingNode.description}}</textarea>
-      </label>
-      <label>Cost (research points)
-        <input type="number" id="node-cost" value="{{editingNode.cost}}">
-      </label>
-      <label>Tier <span class="kc-field-hint">(node size &amp; visual importance)</span>
-        <select id="node-tier">
-          <option value="small" {{#if (eq editingNode.tier "small")}}selected{{/if}}>Small</option>
-          <option value="medium" {{#if (eq editingNode.tier "medium")}}selected{{/if}}>Medium (default)</option>
-          <option value="large" {{#if (eq editingNode.tier "large")}}selected{{/if}}>Large</option>
-          <option value="huge" {{#if (eq editingNode.tier "huge")}}selected{{/if}}>Huge</option>
-          <option value="gargantuan" {{#if (eq editingNode.tier "gargantuan")}}selected{{/if}}>Gargantuan</option>
-        </select>
-      </label>
-      <label>Grants <span class="kc-field-hint">(free text)</span>
-        <input type="text" id="node-grants" value="{{editingNode.grantsLabel}}">
-      </label>
-      <label>Grants Building <span class="kc-field-hint">(locks/unlocks building)</span>
-        <div class="kc-color-row">
-          <select id="node-grants-building">
-            <option value="">&mdash; none &mdash;</option>
-            {{#each editingNode.buildingChoices}}
-            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+    <div class="research-editor rk-modern research-editor--modern" aria-label="Node editor">
+      <div class="kc-form">
+        <div class="kc-hero">
+          <div class="kc-hero__node {{#if editingNode.unlocked}}is-unlocked{{/if}}" data-hero-img="#node-icon" style="background-image:url('{{editingNode.icon}}');"></div>
+          <div class="kc-hero__text">
+            <span class="kc-hero__kicker">{{#if editingNode._isNew}}New node{{else}}Editing node{{/if}} &middot; {{#if editingNode.unlocked}}Unlocked{{else}}Locked{{/if}}</span>
+            <h2 class="kc-hero__title" data-hero-title="#node-name" data-empty="Unnamed node">{{editingNode.name}}</h2>
+            <span class="kc-hero__meta"><i class="fa-solid fa-flask" aria-hidden="true"></i> <span data-hero-cost="#node-cost">{{editingNode.cost}}</span> research points</span>
+          </div>
+        </div>
+      <details class="kc-section" data-remember="node-basics" open>
+        <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-circle-nodes"></i></span><span class="kc-section__text"><span class="kc-section__title">Basics</span><span class="kc-section__desc">Name, cost and size</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+        <div class="kc-section__body">
+          <label>Name
+            <input type="text" id="node-name" value="{{editingNode.name}}" placeholder="Improved Granaries">
+          </label>
+          <label>Description <span class="kc-field-hint">what players read when they look at it</span>
+            <textarea id="node-description" rows="3">{{editingNode.description}}</textarea>
+          </label>
+          <label>Cost in research points
+            <div class="kc-stepper">
+              <button type="button" class="kc-icon" data-action="stepNumber" data-target="node-cost" data-step="-1" aria-label="One less"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+              <input type="number" id="node-cost" min="0" value="{{editingNode.cost}}">
+              <button type="button" class="kc-icon" data-action="stepNumber" data-target="node-cost" data-step="1" aria-label="One more"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            </div>
+          </label>
+          <fieldset class="kc-sizes">
+            <legend>Size on the tree</legend>
+            {{#each editingNode.tierChoices}}
+              <label class="kc-size" title="{{this.label}}">
+                <input type="radio" name="node-tier" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+                <span class="kc-size__dot" style="--s: {{this.scale}};" aria-hidden="true"></span>
+                <span class="kc-size__label">{{this.label}}</span>
+              </label>
             {{/each}}
-          </select>
-          {{#if isGM}}
-          <button type="button" class="kc-browse-btn" data-action="newBuildingFromNode"
-            title="Quick-create a new building, already linked to this node">+ New</button>
+          </fieldset>
+        </div>
+      </details>
+      <details class="kc-section" data-remember="node-rewards" open>
+        <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-gift"></i></span><span class="kc-section__text"><span class="kc-section__title">What it unlocks</span><span class="kc-section__desc">Buildings, transformations and domains</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+        <div class="kc-section__body">
+          <label>Reward text <span class="kc-field-hint">shown to players, e.g. "+1 KW from farms"</span>
+            <input type="text" id="node-grants" value="{{editingNode.grantsLabel}}">
+          </label>
+          <label><span><i class="fa-solid fa-landmark" aria-hidden="true"></i> Unlocks a building</span>
+            <div class="kc-select-row">
+              <select id="node-grants-building">
+                <option value="">Nothing</option>
+                {{#each editingNode.buildingChoices}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+                {{/each}}
+              </select>
+              {{#if isGM}}
+              <button type="button" class="kc-browse-btn" data-action="newBuildingFromNode" title="Make a new building, already linked to this node"><i class="fa-solid fa-plus" aria-hidden="true"></i> New</button>
+              {{/if}}
+            </div>
+          </label>
+          <label><span><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Unlocks a transformation</span>
+            <select id="node-grants-transformation">
+              <option value="">Nothing</option>
+              {{#each editingNode.transformationChoices}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+              {{/each}}
+            </select>
+          </label>
+          <label><span><i class="fa-solid fa-crown" aria-hidden="true"></i> Unlocks a domain</span>
+            <div class="kc-select-row">
+              <select id="node-grants-domain">
+                <option value="">Nothing</option>
+                {{#each editingNode.domainChoices}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+                {{/each}}
+              </select>
+              {{#if isGM}}
+              <button type="button" class="kc-browse-btn" data-action="newJobDomainFromNode" title="Make a new domain, already linked to this node"><i class="fa-solid fa-plus" aria-hidden="true"></i> New</button>
+              {{/if}}
+            </div>
+          </label>
+        </div>
+      </details>
+      <details class="kc-section" data-remember="node-look">
+        <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-image"></i></span><span class="kc-section__text"><span class="kc-section__title">Icon</span><span class="kc-section__desc">The picture inside the node</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+        <div class="kc-section__body">
+          <label>Icon <span class="kc-field-hint">optional, drawn inside the node</span>
+            <div class="kc-file-row">
+              <div class="kc-thumb" data-thumb-for="node-icon" style="background-image:url('{{editingNode.icon}}');"></div>
+              <input type="text" class="file-input" id="node-icon" value="{{editingNode.icon}}">
+              <button type="button" class="kc-browse-btn" data-action="browseImage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+            </div>
+          </label>
+        </div>
+      </details>
+      <details class="kc-section" data-remember="node-prereqs" open>
+        <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-diagram-project"></i></span><span class="kc-section__text"><span class="kc-section__title">Needs first</span><span class="kc-section__desc">Nodes that must be unlocked before this one</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+        <div class="kc-section__body">
+          <fieldset class="research-editor__prereqs">
+            <legend class="kc-sr">Prerequisites</legend>
+            {{#if editingNode.prerequisiteChoices.length}}
+            <label>Needs
+              <select id="node-prerequisite-mode">
+                <option value="all" {{#if (eq editingNode.prerequisiteMode "all")}}selected{{/if}}>All of the ticked nodes</option>
+                <option value="any" {{#if (eq editingNode.prerequisiteMode "any")}}selected{{/if}}>Any one of them</option>
+              </select>
+            </label>
+            <label class="kc-search">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <span class="kc-sr">Search nodes</span>
+              <input type="search" id="prereq-search" class="kc-search__input" placeholder="Search nodes" autocomplete="off">
+            </label>
+            <div class="kc-chips">
+              {{#each editingNode.prerequisiteChoices}}
+              <label class="kc-chip" data-node-name="{{this.name}}">
+                <input type="checkbox" class="node-prereq-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+                <span>{{this.name}}</span>
+              </label>
+              {{/each}}
+            </div>
+            {{else}}
+            <p class="kc-hint">There aren't any other nodes yet.</p>
+            {{/if}}
+            <p class="kc-section__note">Tip: in Edit Mode you can also drag a node's <b>+</b> handle onto another node to link them.</p>
+          </fieldset>
+        </div>
+      </details>
+
+        <div class="kc-form-actions kc-savebar">
+          <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+          {{#if editingNode.unlocked}}
+          <button type="button" class="kc-icon" data-action="relockNode" data-node-id="{{editingNode.id}}" title="Lock it again and refund its cost" aria-label="Lock it again and refund its cost"><i class="fa-solid fa-lock" aria-hidden="true"></i></button>
           {{/if}}
+          {{#unless editingNode._isNew}}
+          <button type="button" class="kc-icon kc-icon--danger" data-action="deleteNode" data-node-id="{{editingNode.id}}" title="Delete this node" aria-label="Delete this node"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+          {{/unless}}
+          <button type="button" class="kc-ghost" data-action="cancelNodeEdit">Close</button>
+          <button type="button" class="kc-primary" data-action="saveNode"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save</button>
         </div>
-      </label>
-      <label>Grants Transformation <span class="kc-field-hint">(locks/unlocks a district transformation — see Kingdom Configuration &rarr; Transformations)</span>
-        <select id="node-grants-transformation">
-          <option value="">&mdash; none &mdash;</option>
-          {{#each editingNode.transformationChoices}}
-          <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
-          {{/each}}
-        </select>
-      </label>
-      <label>Grants Job Domain <span class="kc-field-hint">(locks/unlocks a whole leadership-style role — see Kingdom Configuration &rarr; Domains)</span>
-        <div class="kc-color-row">
-          <select id="node-grants-domain">
-            <option value="">&mdash; none &mdash;</option>
-            {{#each editingNode.domainChoices}}
-            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
-            {{/each}}
-          </select>
-          {{#if isGM}}
-          <button type="button" class="kc-browse-btn" data-action="newJobDomainFromNode"
-            title="Quick-create a new job domain, already linked to this node">+ New</button>
-          {{/if}}
-        </div>
-      </label>
-      <label>Icon <span class="kc-field-hint">(optional, shown inside the node)</span>
-        <div class="kc-file-row">
-          <input type="text" class="file-input" id="node-icon" value="{{editingNode.icon}}">
-          <button type="button" data-action="browseImage">&#128194;</button>
-        </div>
-      </label>
-      <fieldset class="research-editor__prereqs">
-        <legend>Prerequisites</legend>
-        {{#if editingNode.prerequisiteChoices.length}}
-        <label>Require <span class="kc-field-hint">(only matters with 2+ checked below)</span>
-          <select id="node-prerequisite-mode">
-            <option value="all" {{#if (eq editingNode.prerequisiteMode "all")}}selected{{/if}}>All of them</option>
-            <option value="any" {{#if (eq editingNode.prerequisiteMode "any")}}selected{{/if}}>Any one of them</option>
-          </select>
-        </label>
-        <input type="text" id="prereq-search" class="research-editor__search" placeholder="Search nodes&hellip;">
-        {{/if}}
-        {{#each editingNode.prerequisiteChoices}}
-        <label class="kc-checkbox" data-node-name="{{this.name}}">
-          <input type="checkbox" class="node-prereq-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
-          {{this.name}}
-        </label>
-        {{/each}}
-        {{#unless editingNode.prerequisiteChoices.length}}
-        <p class="kc-hint">No other nodes yet.</p>
-        {{/unless}}
-      </fieldset>
-      <div class="kc-form-actions">
-        <button type="button" class="kc-primary" data-action="saveNode">Save Node</button>
-        {{#if editingNode.unlocked}}
-        <button type="button" data-action="relockNode" data-node-id="{{editingNode.id}}"
-          title="Revert this node to locked and refund its point cost">Re-lock</button>
-        {{/if}}
-        {{#unless editingNode._isNew}}
-        <button type="button" class="kc-danger" data-action="deleteNode"
-          data-node-id="{{editingNode.id}}">Delete</button>
-        {{/unless}}
-        <button type="button" data-action="cancelNodeEdit">Cancel</button>
       </div>
     </div>
     {{/if}}
 
     {{#if editingRegion}}
-    <div class="research-editor">
+    <div class="research-editor rk-modern research-editor--modern research-editor--plain">
       <h3>{{#if editingRegion._isNew}}New {{#if editingRegion.isImage}}Image{{else}}Region{{/if}}{{else}}Edit {{#if
         editingRegion.isImage}}Image{{else}}Region{{/if}}{{/if}}</h3>
 
@@ -327,7 +366,7 @@
     {{/if}}
 
     {{#if editingConfig}}
-    <div class="research-editor research-editor--config">
+    <div class="research-editor research-editor--config rk-modern research-editor--modern research-editor--plain">
       <h3>Tree Configuration</h3>
 
       <p class="kc-hint">These control the look of the whole tree, not one node — every player sees the same
