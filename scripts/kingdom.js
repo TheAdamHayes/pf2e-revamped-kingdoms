@@ -322,6 +322,7 @@ function buildEventDisplayModel(event, activeEventPage, questlineProgress) {
       stageIndex,
       stageDisplay: stageIndex + 1,
       stageCount: stages.length,
+      isFirstStage: stageIndex === 0,
       isLastStage,
       showOutcomes: false
     };
@@ -485,6 +486,7 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       eventPrevPage: RevampedKingdomApp.#onEventPrevPage,
       eventNextPage: RevampedKingdomApp.#onEventNextPage,
       advanceQuestline: RevampedKingdomApp.#onAdvanceQuestline,
+      retreatQuestline: RevampedKingdomApp.#onRetreatQuestline,
       postPlayerEffect: RevampedKingdomApp.#onPostPlayerEffect,
       postCustomEffect: RevampedKingdomApp.#onPostCustomEffect,
       chooseEventChoice: RevampedKingdomApp.#onChooseEventChoice,
@@ -1944,6 +1946,27 @@ export class RevampedKingdomApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
     progress[event.id] = current + 1;
+    await setQuestlineProgress(progress);
+    refreshAllKingdomApps();
+    broadcastRefresh();
+  }
+
+  /** Steps a quest line back one stage — for when the GM advanced it by
+   *  mistake, or the players need to revisit where they were. */
+  static async #onRetreatQuestline() {
+    if (!game.user.isGM) return;
+    const activeId = getActiveEventId();
+    const event = getEvents().find((e) => e.id === activeId);
+    if (!event || event.type !== "questline") return;
+
+    const stageCount = event.stages?.length ?? 0;
+    const progress = getQuestlineProgress();
+    const current = Math.min(progress[event.id] ?? 0, Math.max(0, stageCount - 1));
+    if (current <= 0) {
+      ui.notifications.info(`"${event.title}" is already on its first stage.`);
+      return;
+    }
+    progress[event.id] = current - 1;
     await setQuestlineProgress(progress);
     refreshAllKingdomApps();
     broadcastRefresh();

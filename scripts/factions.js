@@ -142,8 +142,8 @@ export const EFFECT_TYPES = [
   { id: "happiness", label: "Faction happiness", fields: ["faction", "amount"] },
   { id: "kw", label: "KW", fields: ["amount"] },
   { id: "research", label: "Research points", fields: ["amount"] },
-  { id: "remember", label: "The kingdom remembers…", fields: ["text"] },
-  { id: "forget", label: "The kingdom forgets…", fields: ["text"] },
+  { id: "remember", label: "Add a Kingdom History Choice", fields: ["text"] },
+  { id: "forget", label: "Remove a Kingdom History Choice", fields: ["text"] },
   { id: "join", label: "A faction joins the kingdom", fields: ["faction"] },
   { id: "leave", label: "A faction leaves the kingdom", fields: ["faction"] },
   { id: "petition", label: "Start a petition", fields: ["event"] },
@@ -185,10 +185,10 @@ export function describeEffects(effects = [], { factions = getFactions(), events
         if (e.amount) parts.push(`${signed(e.amount)} research point${Math.abs(e.amount) === 1 ? "" : "s"}`);
         break;
       case "remember":
-        if (e.text) parts.push(`the kingdom remembers "${e.text}"`);
+        if (e.text) parts.push(`adds Kingdom History Choice "${e.text}"`);
         break;
       case "forget":
-        if (e.text) parts.push(`the kingdom forgets "${e.text}"`);
+        if (e.text) parts.push(`removes Kingdom History Choice "${e.text}"`);
         break;
       case "join":
         parts.push(`${nameOf(e.factionId)} join the kingdom`);

@@ -265,8 +265,8 @@ export const DEFAULT_EVENTS = [
      - questline: an ongoing arc. Progress (which stage it's on) is
        tracked per-event and persists across kingdom turns — picking the
        same questline event again later resumes where it left off,
-       rather than restarting. Advanced one stage at a time via its own
-       button, no going back. */
+       rather than restarting. The GM moves it one stage at a time with
+       Advance Quest, and can step back a stage with Back a Stage. */
 export const EVENT_TYPES = [
   { id: "single", label: "Single Screen" },
   { id: "multiscreen", label: "Multi-Screen (Slideshow)" },

@@ -26,7 +26,8 @@ import {
   escapeHTML,
   getMemories,
   setMemories,
-  getKingdomTurn
+  getKingdomTurn,
+  getQuestlineProgress
 } from "./data.js";
 import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow } from "./kingdom.js";
 import {
@@ -43,6 +44,54 @@ import { PACK_FACTIONS, PACK_EVENTS, guessMatch, applyPack } from "./faction-pac
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+/* Tabs across the top of the window, in order. */
+const SECTION_TABS = [
+  { id: "domains", label: "Domains", icon: "fa-crown" },
+  { id: "events", label: "Events", icon: "fa-scroll" },
+  { id: "buildings", label: "Buildings", icon: "fa-landmark" },
+  { id: "transformations", label: "Transformations", icon: "fa-arrows-rotate" },
+  { id: "factions", label: "Factions", icon: "fa-flag" },
+  { id: "tools", label: "GM Tools", icon: "fa-toolbox" }
+];
+
+/* Short names, icons and one-line descriptions for the event type picker. */
+const EVENT_TYPE_META = {
+  single: { short: "Single screen", icon: "fa-scroll", desc: "One screen, done in one go." },
+  multiscreen: { short: "Slideshow", icon: "fa-images", desc: "A few pages you click through." },
+  questline: { short: "Quest line", icon: "fa-route", desc: "Stages that carry over between turns." },
+  petition: { short: "Petition", icon: "fa-hand", desc: "A faction asks for something, with a deadline." }
+};
+
+const FLAG_SUGGESTIONS = [
+  "adjacency-bonus",
+  "adjacency-requirement",
+  "happiness-threshold",
+  "event-trait-trigger",
+  "escalating-cost",
+  "prerequisite-for-others",
+  "action-cost-modifier",
+  "sub-shops",
+  "consumes-action",
+  "storage",
+  "permanent-bonus",
+  "triggers-event"
+];
+
+const TIER_SHORT = { main: "Main", minor: "Minor", patron: "Patron" };
+
+/* Clicking any of these while the open editor has unsaved changes asks first. */
+const LEAVE_ACTIONS = new Set([
+  "selectSection",
+  "newDomain", "editDomain", "cancelDomain", "duplicateDomain",
+  "newEvent", "editEvent", "cancelEvent", "duplicateEvent",
+  "newBuilding", "editBuilding", "cancelBuilding", "duplicateBuilding",
+  "newTransformation", "editTransformation", "cancelTransformation",
+  "newFaction", "editFaction", "cancelFaction", "duplicateFaction",
+  "importBackup", "resetDomains", "resetEvents", "addFactionPack"
+]);
+
+const ROW_SELECTOR = ".ability-row, .choice-row, .page-row, .stage-row, .outcome-row";
+
 export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "revamped-kingdom-config",
@@ -52,8 +101,8 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       resizable: true
     },
     position: {
-      width: 920,
-      height: 680
+      width: 1100,
+      height: 800
     },
     actions: {
       selectSection: KingdomConfigApp.#onSelectSection,
@@ -117,7 +166,15 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       addCondition: KingdomConfigApp.#onAddCondition,
       forgetMemory: KingdomConfigApp.#onForgetMemory,
       addMemory: KingdomConfigApp.#onAddMemory,
-      addFactionPack: KingdomConfigApp.#onAddFactionPack
+      addFactionPack: KingdomConfigApp.#onAddFactionPack,
+      duplicateDomain: KingdomConfigApp.#onDuplicateDomain,
+      duplicateEvent: KingdomConfigApp.#onDuplicateEvent,
+      duplicateBuilding: KingdomConfigApp.#onDuplicateBuilding,
+      duplicateFaction: KingdomConfigApp.#onDuplicateFaction,
+      moveRowUp: KingdomConfigApp.#onMoveRowUp,
+      moveRowDown: KingdomConfigApp.#onMoveRowDown,
+      toggleRow: KingdomConfigApp.#onToggleRow,
+      insertToken: KingdomConfigApp.#onInsertToken
     }
   };
 
@@ -127,8 +184,17 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
   };
 
-  /** "domains" | "events" | "buildings" | "transformations" | "factions" */
+  /** "domains" | "events" | "buildings" | "transformations" | "factions" | "tools" */
   #section = "domains";
+
+  /** Which collapsible sections are open, by data-remember key, so they
+   *  stay how the GM left them across re-renders. */
+  #openState = new Map();
+  /** Search box text per list. */
+  #filters = {};
+  /** True once anything in the open editor has been typed into. */
+  #dirty = false;
+  #guardWired = false;
 
   #domains = null;
   #events = null;
@@ -169,34 +235,89 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     context.ignoreGmKwCosts = getIgnoreGmKwCosts();
 
     context.section = this.#section;
+    context.toolsActive = this.#section === "tools";
     context.domainsActive = this.#section === "domains";
     context.eventsActive = this.#section === "events";
     context.buildingsActive = this.#section === "buildings";
     context.transformationsActive = this.#section === "transformations";
     context.factionsActive = this.#section === "factions";
 
+    const counts = {
+      domains: this.#domains.length,
+      events: this.#events.length,
+      buildings: this.#buildings.length,
+      transformations: this.#transformations.length,
+      factions: this.#factions.length
+    };
+    context.tabs = SECTION_TABS.map((t) => ({ ...t, active: t.id === this.#section, count: counts[t.id] ?? 0 }));
+
+    const search = (...parts) => parts.filter(Boolean).join(" ").toLowerCase();
     const researchNodes = getResearchNodes();
-    context.domains = this.#domains.map((d) => ({
-      ...d,
-      grantingNodeName: researchNodes.find((n) => n.grantsDomainId === d.id)?.name ?? null
-    }));
-    context.events = this.#events;
+    context.domains = this.#domains.map((d) => {
+      const abilityCount = (d.abilities ?? []).length;
+      return {
+        ...d,
+        grantingNodeName: researchNodes.find((n) => n.grantsDomainId === d.id)?.name ?? null,
+        active: this.#editingDomain?.id === d.id,
+        abilityCount,
+        oneAbility: abilityCount === 1,
+        search: search(d.name, ...(d.tags ?? []), ...(d.abilities ?? []).map((a) => a.title))
+      };
+    });
+    context.events = this.#events.map((e) => {
+      const typeId = EVENT_TYPE_META[e.type] ? e.type : "single";
+      const meta = EVENT_TYPE_META[typeId];
+      return {
+        ...e,
+        tintColor: e.tintColor || "#1b2e1f",
+        active: this.#editingEvent?.id === e.id,
+        typeId,
+        typeShort: meta.short,
+        typeIcon: meta.icon,
+        search: search(e.title, e.category, meta.short)
+      };
+    });
+    context.eventCategoryNames = [...new Set(this.#events.map((e) => e.category).filter(Boolean))].sort();
     context.buildings = this.#buildings.map((b) => {
       // Shows which research node grants this building, when one does —
       // makes the link the Research Tree's "+ New" building flow creates
       // visible here too, not just functionally correct behind the
       // scenes.
       const grantingNode = researchNodes.find((n) => n.grantsBuildingId === b.id);
-      return { ...b, grantingNodeName: grantingNode?.name ?? null };
+      return {
+        ...b,
+        grantingNodeName: grantingNode?.name ?? null,
+        active: this.#editingBuilding?.id === b.id,
+        search: search(b.name, b.category, ...(b.traits ?? []))
+      };
     });
+    context.buildingCategoryNames = [...new Set(this.#buildings.map((b) => b.category).filter(Boolean))].sort();
+    context.flagSuggestions = FLAG_SUGGESTIONS;
     // Transformations list gets each entry's from/to building NAMES
     // resolved for display — the raw records only store the ids.
-    context.transformations = this.#transformations.map((t) => ({
-      ...t,
-      fromBuildingName: this.#buildings.find((b) => b.id === t.fromBuildingId)?.name ?? "(deleted building)",
-      toBuildingName: this.#buildings.find((b) => b.id === t.toBuildingId)?.name ?? "(deleted building)"
-    }));
-    context.factions = this.#factions;
+    context.transformations = this.#transformations.map((t) => {
+      const from = this.#buildings.find((b) => b.id === t.fromBuildingId);
+      const to = this.#buildings.find((b) => b.id === t.toBuildingId);
+      const fromBuildingName = from?.name ?? "(deleted building)";
+      const toBuildingName = to?.name ?? "(deleted building)";
+      return {
+        ...t,
+        fromBuildingName,
+        toBuildingName,
+        thumb: t.icon || from?.tileImage || "",
+        active: this.#editingTransformation?.id === t.id,
+        search: search(t.name, fromBuildingName, toBuildingName)
+      };
+    });
+    context.factions = this.#factions.map((f) => {
+      const tier = tierOf(f);
+      return {
+        ...f,
+        active: this.#editingFaction?.id === f.id,
+        tierShort: TIER_SHORT[tier.id] ?? tier.id,
+        search: search(f.name, f.leaderName, TIER_SHORT[tier.id])
+      };
+    });
     context.tierChoices = FACTION_TIERS;
     context.eventOptions = this.#events.map((e) => ({ id: e.id, title: e.title || "(untitled)" }));
     context.memories = getMemories().filter((m) => !m.hidden);
@@ -204,6 +325,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     context.editingDomain = this.#editingDomain
       ? {
           ...this.#editingDomain,
+          isNew: !this.#domains.some((d) => d.id === this.#editingDomain.id),
           tagsJoined: (this.#editingDomain.tags || []).join(", "),
           abilities: (this.#editingDomain.abilities || []).map((a) => ({
             ...a,
@@ -223,7 +345,17 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
           isSingle: (this.#editingEvent.type ?? "single") === "single",
           isMultiscreen: this.#editingEvent.type === "multiscreen",
           isQuestline: this.#editingEvent.type === "questline",
-          typeChoices: EVENT_TYPES.map((t) => ({ ...t, checked: (this.#editingEvent.type ?? "single") === t.id })),
+          isNew: !this.#events.some((e) => e.id === this.#editingEvent.id),
+          showsOutcomes: ["single", "multiscreen"].includes(this.#editingEvent.type ?? "single"),
+          questStageDisplay:
+            this.#editingEvent.type === "questline" && (this.#editingEvent.stages?.length ?? 0) > 0
+              ? Math.min(getQuestlineProgress()?.[this.#editingEvent.id] ?? 0, this.#editingEvent.stages.length - 1) + 1
+              : null,
+          typeChoices: EVENT_TYPES.map((t) => ({
+            ...t,
+            ...(EVENT_TYPE_META[t.id] ?? { short: t.label, icon: "fa-scroll", desc: "" }),
+            checked: (this.#editingEvent.type ?? "single") === t.id
+          })),
           conditionChoices: EVENT_CONDITIONS.map((c) => ({
             ...c,
             checked: (this.#editingEvent.conditions ?? []).includes(c.id)
@@ -251,6 +383,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
           escalationPerCopy: 0,
           researchLocked: false,
           ...this.#editingBuilding,
+          isNew: !this.#buildings.some((b) => b.id === this.#editingBuilding.id),
           traitsJoined: (this.#editingBuilding.traits || []).join(", "),
           flagsJoined: (this.#editingBuilding.flags || []).join(", ")
         }
@@ -260,6 +393,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
           researchLocked: false,
           icon: "",
           ...this.#editingTransformation,
+          isNew: !this.#transformations.some((t) => t.id === this.#editingTransformation.id),
           buildingChoicesFrom: this.#buildings.map((b) => ({ id: b.id, name: b.name, selected: this.#editingTransformation.fromBuildingId === b.id })),
           buildingChoicesTo: this.#buildings.map((b) => ({ id: b.id, name: b.name, selected: this.#editingTransformation.toBuildingId === b.id })),
           // Shown next to the icon field as a fallback preview when the
@@ -333,6 +467,8 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
         radio.addEventListener("change", () => applyEventTypeVisibility(radio.value));
       }
     }
+
+    this.#wireLayout();
 
     // game.settings.set on a "world" scope setting is already GM-only at
     // the engine level, but bail out visibly rather than showing a broken
@@ -431,6 +567,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const container = this.element.querySelector("#abilities-list");
     if (!template || !container) return;
     container.appendChild(template.content.cloneNode(true));
+    this.#afterAddRow(container.lastElementChild);
   }
 
   static async #onSaveDomain() {
@@ -541,6 +678,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const container = this.element.querySelector("#outcomes-list");
     if (!template || !container) return;
     container.appendChild(template.content.cloneNode(true));
+    this.#afterAddRow(container.lastElementChild);
   }
 
   static #onAddPage() {
@@ -548,6 +686,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const container = this.element.querySelector("#pages-list");
     if (!template || !container) return;
     container.appendChild(template.content.cloneNode(true));
+    this.#afterAddRow(container.lastElementChild);
   }
 
   static #onAddStage() {
@@ -555,6 +694,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const container = this.element.querySelector("#stages-list");
     if (!template || !container) return;
     container.appendChild(template.content.cloneNode(true));
+    this.#afterAddRow(container.lastElementChild);
   }
 
   static async #onSaveEvent() {
@@ -678,6 +818,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static #onRemoveRow(event, target) {
     target.closest(".effect-row, .condition-row, .choice-row, .ability-row, .outcome-row, .page-row, .stage-row")?.remove();
+    this.#markDirty();
     this.#updateReadbacks();
   }
 
@@ -752,6 +893,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       callback: (path) => {
         input.value = path;
         if (thumb) thumb.style.backgroundImage = path ? `url('${path}')` : "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }).render(true);
   }
@@ -770,6 +912,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       callback: (path) => {
         input.value = path;
         if (thumb) thumb.style.backgroundImage = path ? `url('${path}')` : "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }).render(true);
   }
@@ -785,6 +928,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       callback: (path) => {
         input.value = path;
         if (thumb) thumb.style.backgroundImage = path ? `url('${path}')` : "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }).render(true);
   }
@@ -1288,8 +1432,9 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     return {
       ...f,
+      isNew: !this.#factions.some((x) => x.id === f.id),
       tier: tier.id,
-      ladderInputs: [3, 2, 1, -1, -2, -3].map((s) => ({ step: s, label: s > 0 ? `+${s}` : `${s}`, text: ladder[s] ?? "" })),
+      ladderInputs: [3, 2, 1, -1, -2, -3].map((s) => ({ step: s, positive: s > 0, label: s > 0 ? `+${s}` : `${s}`, text: ladder[s] ?? "" })),
       rivalChoices: this.#factions.filter((x) => x.id !== f.id).map((x) => ({ id: x.id, name: x.name })),
       favourTitle: f.favour?.title ?? "",
       favourCostsJoined: (f.favour?.costs ?? [1]).join(","),
@@ -1337,27 +1482,32 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
     const type = document.createElement("select");
     type.className = "ef-type";
+    type.setAttribute("aria-label", "Kind of effect");
     for (const t of EFFECT_TYPES) type.append(this.#option(t.id, t.label, t.id === e.type));
 
     const faction = document.createElement("select");
     faction.className = "ef-faction";
+    faction.setAttribute("aria-label", "Faction");
     faction.append(this.#option("", "Choose a faction", !e.factionId));
     for (const f of this.#factions) faction.append(this.#option(f.id, f.name, f.id === e.factionId));
 
     const amount = document.createElement("input");
     amount.type = "number";
     amount.className = "ef-amount";
+    amount.setAttribute("aria-label", "Amount");
     amount.value = String(e.amount);
     amount.title = "Use a minus sign to take away, e.g. -2";
 
     const text = document.createElement("input");
     text.type = "text";
     text.className = "ef-text";
+    text.setAttribute("aria-label", "Kingdom History Choice text");
     text.value = e.text;
     text.placeholder = "e.g. spared the Old Mother Oak";
 
     const eventSel = document.createElement("select");
     eventSel.className = "ef-event";
+    eventSel.setAttribute("aria-label", "Event");
     eventSel.append(this.#option("", "Choose an event", !e.eventId));
     for (const ev of this.#events) eventSel.append(this.#option(ev.id, ev.title || "(untitled)", ev.id === e.eventId));
 
@@ -1383,20 +1533,24 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     row.className = "condition-row";
     const faction = document.createElement("select");
     faction.className = "cond-faction";
+    faction.setAttribute("aria-label", "Faction");
     faction.append(this.#option("", "Choose a faction", !cond.factionId));
     for (const f of this.#factions) faction.append(this.#option(f.id, f.name, f.id === cond.factionId));
     const op = document.createElement("select");
     op.className = "cond-op";
+    op.setAttribute("aria-label", "Check");
     for (const o of CONDITION_OPS) op.append(this.#option(o.id, o.label, o.id === (cond.op ?? "atLeast")));
     const value = document.createElement("input");
     value.type = "number";
     value.className = "cond-value";
+    value.setAttribute("aria-label", "Happiness");
     value.value = String(cond.value ?? 0);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "icon-btn";
     remove.dataset.action = "removeRow";
     remove.textContent = "\u00d7";
+    remove.setAttribute("aria-label", "Remove this requirement");
     const setOp = () => (row.dataset.op = op.value);
     op.addEventListener("change", setOp);
     setOp();
@@ -1478,19 +1632,29 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const fragment = template.content.cloneNode(true);
     const row = fragment.querySelector(".choice-row");
     container.appendChild(fragment);
-    if (row) this.#mountEffectEditors(row);
+    if (row) {
+      this.#mountEffectEditors(row);
+      this.#afterAddRow(row);
+    }
   }
 
   static #onAddEffect(event, target) {
     const list = target.closest(".effect-block")?.querySelector(":scope > .effect-list");
     if (!list) return;
-    list.append(this.#buildEffectRow({ type: "happiness" }));
+    const row = this.#buildEffectRow({ type: "happiness" });
+    list.append(row);
+    row.querySelector("select")?.focus();
+    this.#markDirty();
     this.#updateReadbacks();
   }
 
   static #onAddCondition() {
     const list = this.element.querySelector("#event-conditions-list");
-    if (list) list.append(this.#buildConditionRow({ op: "atLeast", value: 1 }));
+    if (!list) return;
+    const row = this.#buildConditionRow({ op: "atLeast", value: 1 });
+    list.append(row);
+    row.querySelector("select")?.focus();
+    this.#markDirty();
   }
 
   /* ---------------------------------------------------------------- */
@@ -1515,6 +1679,286 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     KingdomConfigApp.#broadcastChange();
     this.render();
+  }
+
+
+  /* ---------------------------------------------------------------- */
+  /* Layout helpers: collapsible sections, search, live previews,       */
+  /* unsaved-change tracking and keyboard shortcuts                     */
+  /* ---------------------------------------------------------------- */
+
+  /** Marks the open editor as dirty right after the next render (used by
+   *  Duplicate, whose copy isn't saved until the GM clicks Save). */
+  #startDirty = false;
+  /** Put focus back on the active tab after a keyboard tab switch. */
+  #focusTab = false;
+
+  #wireLayout() {
+    const root = this.element;
+    this.#dirty = this.#startDirty;
+    this.#startDirty = false;
+    this.#updateSaveStatus();
+
+    // Collapsible sections keep whatever state the GM left them in.
+    for (const det of root.querySelectorAll("details[data-remember]")) {
+      const key = det.dataset.remember;
+      if (this.#openState.has(key)) det.open = this.#openState.get(key);
+      det.addEventListener("toggle", () => this.#openState.set(key, det.open));
+    }
+
+    // Long lists of rows start folded so the editor isn't a wall of fields.
+    for (const list of root.querySelectorAll(".kc-cards")) {
+      const cards = list.querySelectorAll(":scope > .kc-card");
+      if (cards.length > 3) for (const card of cards) this.#setCardOpen(card, false);
+    }
+
+    // Search boxes over each list.
+    for (const input of root.querySelectorAll(".kc-search__input")) {
+      const key = input.dataset.filter;
+      input.value = this.#filters[key] ?? "";
+      const apply = () => {
+        this.#filters[key] = input.value;
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        for (const item of root.querySelectorAll(`[data-filter-list="${key}"] > .kc-item`)) {
+          const match = !q || (item.dataset.search ?? "").includes(q);
+          item.hidden = !match;
+          if (match) shown++;
+        }
+        const empty = root.querySelector(`[data-filter-empty="${key}"]`);
+        if (empty) empty.hidden = !(q && shown === 0);
+      };
+      input.addEventListener("input", apply);
+      apply();
+    }
+
+    // The header card at the top of each editor follows the form as you type.
+    for (const title of root.querySelectorAll("[data-hero-title]")) {
+      const src = root.querySelector(title.dataset.heroTitle);
+      src?.addEventListener("input", () => (title.textContent = src.value.trim()));
+    }
+    for (const img of root.querySelectorAll("[data-hero-img]")) {
+      const src = root.querySelector(img.dataset.heroImg);
+      if (!src) continue;
+      const fallback = img.style.backgroundImage;
+      const update = () => {
+        const v = src.value.trim();
+        img.style.backgroundImage = v ? `url('${v}')` : fallback;
+      };
+      src.addEventListener("input", update);
+      src.addEventListener("change", update);
+    }
+    for (const hero of root.querySelectorAll("[data-hero-tint]")) {
+      const src = root.querySelector(hero.dataset.heroTint);
+      src?.addEventListener("input", () => hero.style.setProperty("--kc-tint", src.value));
+    }
+
+    if (this.#focusTab) {
+      this.#focusTab = false;
+      root.querySelector('.kc-tab[aria-selected="true"]')?.focus();
+    }
+
+    // Listeners on the window's outer element survive re-renders, so
+    // these only need adding once.
+    if (!this.#guardWired) {
+      this.#guardWired = true;
+      root.addEventListener("input", (ev) => this.#onAnyInput(ev));
+      root.addEventListener("change", (ev) => this.#onAnyInput(ev));
+      root.addEventListener("keydown", (ev) => this.#onKeyDown(ev));
+      root.addEventListener("click", (ev) => this.#guardLeave(ev), true);
+    }
+  }
+
+  #onAnyInput(ev) {
+    const t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.matches(".kc-card__source")) {
+      const title = t.closest(".kc-card")?.querySelector(".kc-card__title");
+      if (title) title.textContent = t.value.trim();
+    }
+    if (t.closest(".kc-editor .kc-form") && !t.matches(".kc-search__input")) this.#markDirty();
+  }
+
+  #markDirty() {
+    if (this.#dirty) return;
+    this.#dirty = true;
+    this.#updateSaveStatus();
+  }
+
+  #updateSaveStatus() {
+    for (const bar of this.element.querySelectorAll(".kc-savebar")) {
+      bar.classList.toggle("is-dirty", this.#dirty);
+      const status = bar.querySelector(".kc-savebar__status");
+      if (status) status.textContent = this.#dirty ? "Unsaved changes" : "No changes yet";
+    }
+  }
+
+  #onKeyDown(ev) {
+    const t = ev.target;
+
+    // Ctrl+S / Cmd+S saves whatever editor is open.
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "s") {
+      const panel = this.element.querySelector(".kc-body:not([hidden])");
+      const save = panel?.querySelector(".kc-savebar .kc-primary");
+      if (save) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        save.click();
+      }
+      return;
+    }
+
+    // Enter in the kingdom name box saves it.
+    if (t?.id === "kingdom-name-input" && ev.key === "Enter") {
+      ev.preventDefault();
+      this.element.querySelector('[data-action="saveName"]')?.click();
+      return;
+    }
+
+    // Arrow keys move between tabs, like any other tab strip.
+    if (t?.getAttribute?.("role") === "tab") {
+      const tabs = [...this.element.querySelectorAll('.kc-tabs [role="tab"]')];
+      const i = tabs.indexOf(t);
+      let next = null;
+      if (ev.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+      else if (ev.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (ev.key === "Home") next = tabs[0];
+      else if (ev.key === "End") next = tabs[tabs.length - 1];
+      if (next) {
+        ev.preventDefault();
+        this.#focusTab = true;
+        next.click();
+      }
+    }
+  }
+
+  /** Asks before throwing away unsaved edits when the GM clicks something
+   *  that would close or replace the open editor. */
+  async #guardLeave(ev) {
+    if (!this.#dirty) return;
+    const btn = ev.target?.closest?.("[data-action]");
+    if (!btn || !LEAVE_ACTIONS.has(btn.dataset.action)) return;
+    if (btn.dataset.action === "selectSection" && btn.dataset.section === this.#section) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    const discard = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Unsaved changes" },
+      content: "<p>You've made changes here that aren't saved yet. Throw them away?</p>",
+      yes: { label: "Discard changes", icon: "fa-solid fa-trash" },
+      no: { label: "Keep editing", icon: "fa-solid fa-pen", default: true },
+      rejectClose: false
+    }).catch(() => false);
+    if (!discard) return;
+    this.#dirty = false;
+    btn.click();
+  }
+
+  #setCardOpen(card, open) {
+    card.classList.toggle("is-collapsed", !open);
+    const toggle = card.querySelector(":scope > .kc-card__head .kc-card__toggle");
+    toggle?.setAttribute("aria-expanded", open ? "true" : "false");
+    const body = card.querySelector(":scope > .kc-card__body");
+    if (body) body.hidden = !open;
+  }
+
+  #afterAddRow(row) {
+    if (!row) return;
+    this.#markDirty();
+    row.classList.add("kc-flash");
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    row.querySelector("input, textarea, select")?.focus({ preventScroll: true });
+  }
+
+  #afterMoveRow(row, button) {
+    this.#markDirty();
+    row.classList.remove("kc-flash");
+    void row.offsetWidth;
+    row.classList.add("kc-flash");
+    button?.focus();
+  }
+
+  static #onToggleRow(event, target) {
+    const card = target.closest(".kc-card");
+    if (card) this.#setCardOpen(card, card.classList.contains("is-collapsed"));
+  }
+
+  static #onMoveRowUp(event, target) {
+    const row = target.closest(ROW_SELECTOR);
+    const prev = row?.previousElementSibling;
+    if (!row || !prev) return;
+    prev.before(row);
+    this.#afterMoveRow(row, target);
+  }
+
+  static #onMoveRowDown(event, target) {
+    const row = target.closest(ROW_SELECTOR);
+    const next = row?.nextElementSibling;
+    if (!row || !next) return;
+    next.after(row);
+    this.#afterMoveRow(row, target);
+  }
+
+  /** Adds a word to a comma-separated field (flags, Kingdom History Choice). */
+  static #onInsertToken(event, target) {
+    const input = this.element.querySelector(`#${target.dataset.target}`);
+    const text = target.dataset.text?.trim();
+    if (!input || !text) return;
+    const parts = input.value.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!parts.some((p) => p.toLowerCase() === text.toLowerCase())) parts.push(text);
+    input.value = parts.join(", ");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Duplicate — opens an unsaved copy in the editor                    */
+  /* ---------------------------------------------------------------- */
+
+  #openCopy(kind, copy, name) {
+    this.#editingDomain = null;
+    this.#editingEvent = null;
+    this.#editingBuilding = null;
+    this.#editingTransformation = null;
+    this.#editingFaction = null;
+    if (kind === "domain") this.#editingDomain = copy;
+    if (kind === "event") this.#editingEvent = copy;
+    if (kind === "building") this.#editingBuilding = copy;
+    if (kind === "faction") this.#editingFaction = copy;
+    this.#startDirty = true;
+    this.render();
+    ui.notifications.info(`Copied "${name}". The copy isn't saved until you click Save.`);
+  }
+
+  static #onDuplicateDomain(event, target) {
+    const src = this.#domains.find((d) => d.id === target.dataset.domainId);
+    if (!src) return;
+    const copy = foundry.utils.deepClone(src);
+    this.#openCopy("domain", { ...copy, id: foundry.utils.randomID(), name: `${src.name} (copy)` }, src.name);
+  }
+
+  static #onDuplicateEvent(event, target) {
+    const src = this.#events.find((e) => e.id === target.dataset.eventId);
+    if (!src) return;
+    const copy = foundry.utils.deepClone(src);
+    this.#openCopy("event", { ...copy, id: foundry.utils.randomID(), title: `${src.title || "Untitled"} (copy)` }, src.title || "Untitled");
+  }
+
+  static #onDuplicateBuilding(event, target) {
+    const src = this.#buildings.find((b) => b.id === target.dataset.buildingId);
+    if (!src) return;
+    const copy = foundry.utils.deepClone(src);
+    this.#openCopy("building", { ...copy, id: foundry.utils.randomID(), name: `${src.name} (copy)` }, src.name);
+  }
+
+  static #onDuplicateFaction(event, target) {
+    const src = this.#factions.find((f) => f.id === target.dataset.factionId);
+    if (!src) return;
+    const copy = foundry.utils.deepClone(src);
+    this.#openCopy(
+      "faction",
+      { ...copy, id: foundry.utils.randomID(), name: `${src.name} (copy)`, happiness: 0, present: false, tradeActive: false },
+      src.name
+    );
   }
 
   /* ---------------------------------------------------------------- */

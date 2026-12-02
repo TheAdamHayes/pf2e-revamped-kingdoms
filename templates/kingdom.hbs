@@ -571,6 +571,7 @@
               <button type="button" class="event-scene__nav" data-action="eventNextPage" {{#if currentEvent.isLastPage}}disabled{{/if}}>Next &rarr;</button>
             {{/if}}
             {{#if currentEvent.isQuestline}}
+              <button type="button" class="event-scene__nav" data-action="retreatQuestline" {{#if currentEvent.isFirstStage}}disabled{{/if}} title="Go back to the previous stage">&larr; Back a Stage</button>
               <button type="button" class="event-scene__nav event-scene__nav--primary" data-action="advanceQuestline" {{#if currentEvent.isLastStage}}disabled{{/if}}>Advance Quest &rarr;</button>
             {{/if}}
             <button type="button" class="event-scene__change" data-action="changeEvent">Change Event</button>
@@ -584,7 +585,7 @@
           {{#if allEvents.length}}
             <div class="event-picker__random">
               <button type="button" class="resolve-toolbar__btn resolve-toolbar__btn--primary" data-action="pickRandomEvent">Pick Random (Matching Kingdom State)</button>
-              <p class="kc-hint">Favors events whose conditions match the kingdom's current state (KW, faction happiness, war status) — set those per-event in Kingdom Configuration. Events with no conditions are always eligible.</p>
+              <p class="kc-hint">Picks something that suits how the kingdom is doing right now: its KW, how the factions feel, and whether you're at war. You choose what suits each event in Kingdom Configuration.</p>
             </div>
             {{#if queuedEvents.length}}
               <div class="event-picker__category event-picker__queue">

@@ -4923,3 +4923,1148 @@ span.event-choice__btn { cursor: default; }
   white-space: normal;
   line-height: 1.1;
 }
+
+/* ==========================================================================
+   Kingdom Configuration (GM) — 2026 redesign
+   Tabs, searchable lists, collapsible sections and a sticky save bar.
+   Everything here is scoped to .kingdom-config-app so it wins over the
+   older .kingdom-app .kc-* rules above without touching the player UI.
+   ========================================================================== */
+.kingdom-app.kingdom-config-app {
+  --kc-bg: #15171a;
+  --kc-surface: #1d2024;
+  --kc-surface-2: #252930;
+  --kc-surface-3: #2e333b;
+  --kc-border: rgba(255, 255, 255, 0.1);
+  --kc-border-strong: rgba(255, 255, 255, 0.2);
+  --kc-text: #f4e9c0;
+  --kc-muted: rgba(244, 233, 192, 0.74);
+  --kc-faint: rgba(244, 233, 192, 0.56);
+  --kc-accent: #e8b651;
+  --kc-accent-dim: rgba(232, 182, 81, 0.16);
+  --kc-danger: #ef8a8a;
+  --kc-danger-bg: rgba(170, 40, 40, 0.22);
+  --kc-good: #8fd694;
+  --kc-radius: 10px;
+  --kc-radius-sm: 6px;
+  --kc-focus: 0 0 0 2px var(--kc-bg), 0 0 0 4px var(--kc-accent);
+}
+.kingdom-app.kingdom-config-app .window-content { background: var(--kc-bg); }
+
+.kingdom-app.kingdom-config-app .kc-screen {
+  background: var(--kc-bg);
+  color: var(--kc-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.kingdom-app.kingdom-config-app .kc-sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* Focus that's easy to see, on everything you can tab to */
+.kingdom-app.kingdom-config-app :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--kc-focus);
+}
+
+/* --- Buttons --------------------------------------------------------- */
+.kingdom-app.kingdom-config-app :is(.kc-btn, .kc-ghost, .kc-primary, .kc-new-btn, .kc-add-btn, .kc-toolbtn, .kc-browse-btn, .kc-mini-btn, .kc-token) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  border-radius: var(--kc-radius-sm);
+  transition: background 0.15s, border-color 0.15s, transform 0.1s, filter 0.15s;
+  width: auto;
+  margin: 0;
+}
+.kingdom-app.kingdom-config-app :is(.kc-btn, .kc-ghost, .kc-primary, .kc-toolbtn):active { transform: translateY(1px); }
+.kingdom-app.kingdom-config-app .kc-btn {
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-surface-3);
+  color: var(--kc-text);
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.kingdom-app.kingdom-config-app .kc-btn:hover { background: #39404a; }
+.kingdom-app.kingdom-config-app .kc-btn--small { padding: 6px 11px; font-size: 13px; }
+.kingdom-app.kingdom-config-app .kc-primary {
+  border: 1px solid rgba(232, 182, 81, 0.8);
+  background: linear-gradient(180deg, #f0c466, #c99a3f);
+  color: #1a1c1e;
+  padding: 9px 18px;
+  font-size: 15px;
+}
+.kingdom-app.kingdom-config-app .kc-primary:hover { filter: brightness(1.08); }
+.kingdom-app.kingdom-config-app .kc-ghost {
+  border: 1px solid var(--kc-border-strong);
+  background: transparent;
+  color: var(--kc-muted);
+  padding: 9px 16px;
+  font-size: 15px;
+}
+.kingdom-app.kingdom-config-app .kc-ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--kc-text); }
+
+.kingdom-app.kingdom-config-app .kc-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--kc-radius-sm);
+  background: transparent;
+  color: var(--kc-muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.kingdom-app.kingdom-config-app .kc-icon:hover { background: rgba(255, 255, 255, 0.08); color: var(--kc-text); border-color: var(--kc-border); }
+.kingdom-app.kingdom-config-app .kc-icon--danger:hover { background: var(--kc-danger-bg) !important; color: var(--kc-danger); border-color: rgba(239, 138, 138, 0.4); }
+.kingdom-app.kingdom-config-app .kc-danger { background: transparent !important; }
+
+.kingdom-app.kingdom-config-app .kc-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--kc-muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.kingdom-app.kingdom-config-app .kc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--kc-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.kingdom-app.kingdom-config-app .kc-pill--multiscreen { background: rgba(110, 160, 230, 0.18); color: #b9d3f5; }
+.kingdom-app.kingdom-config-app .kc-pill--questline { background: rgba(150, 110, 220, 0.2); color: #d4c2f5; }
+.kingdom-app.kingdom-config-app .kc-pill--petition { background: rgba(230, 150, 80, 0.2); color: #f5cfa8; }
+.kingdom-app.kingdom-config-app .kc-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  margin-right: 2px;
+}
+.kingdom-app.kingdom-config-app .kc-dot--on { background: var(--kc-good); box-shadow: 0 0 6px rgba(143, 214, 148, 0.6); }
+
+/* --- Header + tabs ---------------------------------------------------- */
+.kingdom-app.kingdom-config-app .kc-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px 10px;
+  background: linear-gradient(180deg, #1f2227, var(--kc-bg));
+}
+.kingdom-app.kingdom-config-app .kc-top__brand {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #f0c466, #9c7c38);
+  color: #1a1c1e;
+  font-size: 19px;
+  box-shadow: 0 4px 14px rgba(232, 182, 81, 0.25);
+}
+.kingdom-app.kingdom-config-app .kc-top__name { flex: 1; min-width: 0; max-width: 520px; }
+.kingdom-app.kingdom-config-app .kc-top__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--kc-faint);
+  margin-bottom: 3px;
+}
+.kingdom-app.kingdom-config-app .kc-top__namerow { display: flex; gap: 8px; align-items: center; }
+.kingdom-app.kingdom-config-app #kingdom-name-input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  font-family: var(--font-display);
+  font-size: 22px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--kc-radius-sm);
+  background: transparent;
+  color: var(--kc-text);
+}
+.kingdom-app.kingdom-config-app #kingdom-name-input:hover { border-color: var(--kc-border); }
+.kingdom-app.kingdom-config-app #kingdom-name-input:focus { border-color: var(--kc-accent); background: rgba(255, 255, 255, 0.04); }
+
+.kingdom-app.kingdom-config-app .kc-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--kc-border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.kingdom-app.kingdom-config-app .kc-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 11px 14px 12px;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--kc-muted);
+  font-family: var(--font-display);
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-tab:hover { color: var(--kc-text); background: rgba(255, 255, 255, 0.04); }
+.kingdom-app.kingdom-config-app .kc-tab i { font-size: 14px; opacity: 0.85; }
+.kingdom-app.kingdom-config-app .kc-tab--active {
+  color: var(--kc-accent);
+  background: transparent;
+}
+.kingdom-app.kingdom-config-app .kc-tab--active::after {
+  content: "";
+  position: absolute;
+  left: 10px; right: 10px; bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--kc-accent);
+}
+.kingdom-app.kingdom-config-app .kc-tab--active .kc-count { background: var(--kc-accent-dim); color: var(--kc-accent); }
+
+/* --- Two-pane body --------------------------------------------------- */
+.kingdom-app.kingdom-config-app .kc-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+.kingdom-app.kingdom-config-app .kc-list {
+  width: clamp(250px, 28%, 330px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border-right: 1px solid var(--kc-border);
+  background: var(--kc-surface);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.kingdom-app.kingdom-config-app .kc-list__head {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -14px -12px 0;
+  padding: 14px 12px 10px;
+  background: var(--kc-surface);
+}
+.kingdom-app.kingdom-config-app .kc-new-btn {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border: 1px dashed rgba(232, 182, 81, 0.55);
+  background: var(--kc-accent-dim);
+  color: var(--kc-accent);
+  font-size: 15px;
+}
+.kingdom-app.kingdom-config-app .kc-new-btn:hover { background: rgba(232, 182, 81, 0.26); border-style: solid; }
+.kingdom-app.kingdom-config-app .kc-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.kingdom-app.kingdom-config-app .kc-search > i {
+  position: absolute;
+  left: 11px;
+  font-size: 13px;
+  color: var(--kc-faint);
+  pointer-events: none;
+}
+.kingdom-app.kingdom-config-app .kc-search__input {
+  width: 100%;
+  height: 36px;
+  padding: 6px 10px 6px 32px;
+  border: 1px solid var(--kc-border);
+  border-radius: 999px;
+  background: var(--kc-bg);
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.kingdom-app.kingdom-config-app .kc-search__input::placeholder { color: var(--kc-faint); }
+
+.kingdom-app.kingdom-config-app .kc-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kingdom-app.kingdom-config-app .kc-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--kc-radius);
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-item:hover { background: rgba(255, 255, 255, 0.045); }
+.kingdom-app.kingdom-config-app .kc-item.is-active {
+  background: var(--kc-accent-dim);
+  border-color: rgba(232, 182, 81, 0.45);
+}
+.kingdom-app.kingdom-config-app .kc-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -1px; top: 10px; bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--kc-accent);
+}
+.kingdom-app.kingdom-config-app .kc-item__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  margin: 0;
+  padding: 7px 4px 7px 8px;
+  border: none;
+  border-radius: var(--kc-radius);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+.kingdom-app.kingdom-config-app .kc-item__thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: var(--kc-surface-3);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  border: 1px solid var(--kc-border);
+}
+.kingdom-app.kingdom-config-app .kc-item__thumb--contain { background-size: contain; background-color: rgba(255, 255, 255, 0.06); }
+.kingdom-app.kingdom-config-app .kc-item__text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.kingdom-app.kingdom-config-app .kc-item__name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--kc-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kingdom-app.kingdom-config-app .kc-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  color: var(--kc-faint);
+}
+.kingdom-app.kingdom-config-app .kc-item__tools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding-right: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-item:is(:hover, :focus-within, .is-active) .kc-item__tools { opacity: 1; }
+.kingdom-app.kingdom-config-app .kc-empty { margin: 4px 6px; color: var(--kc-faint); font-style: italic; }
+
+/* --- Kingdom History Choice panel ------------------------------------ */
+.kingdom-app.kingdom-config-app .kc-history {
+  margin-top: auto;
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius);
+  background: var(--kc-bg);
+  padding: 0 12px;
+}
+.kingdom-app.kingdom-config-app .kc-history[open] { padding-bottom: 12px; }
+.kingdom-app.kingdom-config-app .kc-history > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--kc-accent);
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+.kingdom-app.kingdom-config-app .kc-history > summary::-webkit-details-marker { display: none; }
+.kingdom-app.kingdom-config-app .kc-history__title { flex: 1; }
+.kingdom-app.kingdom-config-app .kc-history__desc { margin: 0 0 8px; font-size: 13px; color: var(--kc-faint); }
+.kingdom-app.kingdom-config-app .kc-history__list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.kingdom-app.kingdom-config-app .kc-memory {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--kc-radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid rgba(232, 182, 81, 0.55);
+  font-size: 13.5px;
+  font-style: normal;
+}
+.kingdom-app.kingdom-config-app .kc-memory__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kingdom-app.kingdom-config-app .kc-memory__turn { flex: none; font-size: 11.5px; color: var(--kc-faint); }
+.kingdom-app.kingdom-config-app .kc-memory .kc-icon { width: 26px; height: 26px; }
+.kingdom-app.kingdom-config-app .kc-memory-add { display: flex; gap: 6px; margin: 0; }
+.kingdom-app.kingdom-config-app .kc-memory-add input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 5px 9px;
+  border-radius: var(--kc-radius-sm);
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-surface);
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+/* --- Editor pane ----------------------------------------------------- */
+.kingdom-app.kingdom-config-app .kc-editor {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0;
+  scrollbar-width: thin;
+  scroll-padding-bottom: 80px;
+}
+.kingdom-app.kingdom-config-app .kc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 18px 22px 0;
+  min-height: 100%;
+}
+
+/* Blank state */
+.kingdom-app.kingdom-config-app .kc-blank {
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 30px;
+  text-align: center;
+}
+.kingdom-app.kingdom-config-app .kc-blank > i {
+  display: grid;
+  place-items: center;
+  width: 76px; height: 76px;
+  border-radius: 50%;
+  background: var(--kc-accent-dim);
+  color: var(--kc-accent);
+  font-size: 32px;
+  margin-bottom: 6px;
+}
+.kingdom-app.kingdom-config-app .kc-blank h2 { margin: 0; border: none; font-family: var(--font-display); font-size: 26px; color: var(--kc-text); }
+.kingdom-app.kingdom-config-app .kc-blank p { margin: 0; max-width: 46ch; color: var(--kc-muted); }
+.kingdom-app.kingdom-config-app .kc-blank .kc-primary { margin-top: 10px; }
+
+/* Header card / live preview */
+.kingdom-app.kingdom-config-app .kc-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--kc-border);
+  background: linear-gradient(120deg, var(--kc-surface-2), var(--kc-surface));
+}
+.kingdom-app.kingdom-config-app .kc-hero__img {
+  flex: none;
+  width: 72px; height: 72px;
+  border-radius: 12px;
+  background-color: var(--kc-surface-3);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--kc-border-strong);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.kingdom-app.kingdom-config-app .kc-hero__img--contain { background-size: contain; background-color: rgba(255, 255, 255, 0.06); }
+.kingdom-app.kingdom-config-app .kc-hero__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kingdom-app.kingdom-config-app .kc-hero__kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kc-accent);
+}
+.kingdom-app.kingdom-config-app .kc-hero__title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--kc-text);
+  overflow-wrap: anywhere;
+}
+.kingdom-app.kingdom-config-app .kc-hero__title:empty::before { content: attr(data-empty); opacity: 0.45; }
+
+/* Event preview: art fading into the tint, the way it looks to players */
+.kingdom-app.kingdom-config-app .kc-hero--event {
+  --kc-tint: #1b2e1f;
+  position: relative;
+  min-height: 150px;
+  padding: 0;
+  overflow: hidden;
+  align-items: stretch;
+  background:
+    linear-gradient(180deg, var(--kc-tint) 0%, color-mix(in srgb, var(--kc-tint) 70%, black) 100%);
+}
+.kingdom-app.kingdom-config-app .kc-hero__img--wide {
+  width: 46%;
+  height: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent);
+  mask-image: linear-gradient(90deg, #000 55%, transparent);
+}
+.kingdom-app.kingdom-config-app .kc-hero--event .kc-hero__text {
+  flex: 1;
+  justify-content: center;
+  padding: 18px 22px 18px 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* Collapsible sections */
+.kingdom-app.kingdom-config-app .kc-section {
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius);
+  background: var(--kc-surface);
+  overflow: clip;
+}
+.kingdom-app.kingdom-config-app .kc-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-section > summary::-webkit-details-marker { display: none; }
+.kingdom-app.kingdom-config-app .kc-section > summary:hover { background: rgba(255, 255, 255, 0.035); }
+.kingdom-app.kingdom-config-app .kc-section[open] > summary { border-bottom: 1px solid var(--kc-border); }
+.kingdom-app.kingdom-config-app .kc-section__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: var(--kc-accent-dim);
+  color: var(--kc-accent);
+  font-size: 15px;
+}
+.kingdom-app.kingdom-config-app .kc-section__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kingdom-app.kingdom-config-app .kc-section__title { font-family: var(--font-display); font-size: 17px; color: var(--kc-text); }
+.kingdom-app.kingdom-config-app .kc-section__desc { font-size: 13px; color: var(--kc-faint); }
+.kingdom-app.kingdom-config-app .kc-section__chev {
+  flex: none;
+  color: var(--kc-faint);
+  transition: transform 0.2s;
+  transform: rotate(-90deg);
+}
+.kingdom-app.kingdom-config-app details[open] > summary .kc-section__chev { transform: rotate(0deg); }
+.kingdom-app.kingdom-config-app .kc-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.kingdom-app.kingdom-config-app .kc-section__note { margin: 0; font-size: 13.5px; color: var(--kc-muted); }
+.kingdom-app.kingdom-config-app .kc-section__note i { color: var(--kc-accent); margin-right: 4px; }
+
+/* Form fields */
+.kingdom-app.kingdom-config-app .kc-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--kc-muted);
+}
+.kingdom-app.kingdom-config-app .kc-field-hint {
+  font-weight: 400;
+  font-style: normal;
+  opacity: 1;
+  color: var(--kc-faint);
+  font-size: 12.5px;
+}
+.kingdom-app.kingdom-config-app .kc-form :is(input[type="text"], input[type="number"], input[type="search"], textarea, select),
+.kingdom-app.kingdom-config-app :is(.effect-row, .condition-row) > :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: var(--kc-radius-sm);
+  background: var(--kc-bg);
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 400;
+  resize: vertical;
+  transition: border-color 0.15s, background 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-form textarea { line-height: 1.45; min-height: 90px; }
+.kingdom-app.kingdom-config-app .kc-form :is(input, textarea, select):hover { border-color: rgba(255, 255, 255, 0.3); }
+.kingdom-app.kingdom-config-app .kc-form :is(input[type="text"], input[type="number"], textarea, select):focus,
+.kingdom-app.kingdom-config-app :is(.effect-row, .condition-row) > :is(select, input):focus {
+  border-color: var(--kc-accent);
+  background: #101214;
+  box-shadow: 0 0 0 3px rgba(232, 182, 81, 0.18);
+  outline: none;
+}
+.kingdom-app.kingdom-config-app .kc-form ::placeholder { color: rgba(244, 233, 192, 0.38); }
+.kingdom-app.kingdom-config-app .kc-form select option { background: var(--kc-surface); color: var(--kc-text); }
+
+.kingdom-app.kingdom-config-app .kc-grid-2,
+.kingdom-app.kingdom-config-app .kc-grid-3,
+.kingdom-app.kingdom-config-app .kc-grid-4 { display: grid; gap: 12px; align-items: end; }
+.kingdom-app.kingdom-config-app .kc-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kingdom-app.kingdom-config-app .kc-grid-2--wide-first { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.kingdom-app.kingdom-config-app .kc-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kingdom-app.kingdom-config-app .kc-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container kingdom-screen (max-width: 820px) {
+  .kingdom-app.kingdom-config-app .kc-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kingdom-app.kingdom-config-app .kc-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kingdom-app.kingdom-config-app .kc-grid-2--wide-first { grid-template-columns: minmax(0, 1fr); }
+}
+@container kingdom-screen (max-width: 640px) {
+  .kingdom-app.kingdom-config-app .kc-list { width: 210px; }
+  .kingdom-app.kingdom-config-app .kc-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+.kingdom-app.kingdom-config-app .kc-checkbox {
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 10px 12px;
+  border-radius: var(--kc-radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--kc-text) !important;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+.kingdom-app.kingdom-config-app .kc-checkbox > span { display: flex; flex-direction: column; gap: 2px; }
+.kingdom-app.kingdom-config-app .kc-checkbox--inline { align-self: end; align-items: center !important; }
+.kingdom-app.kingdom-config-app .kc-form input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--kc-accent);
+}
+
+.kingdom-app.kingdom-config-app .kc-file-row { display: flex; align-items: center; gap: 8px; }
+.kingdom-app.kingdom-config-app .kc-thumb {
+  width: 38px; height: 38px;
+  border-radius: var(--kc-radius-sm);
+  border: 1px solid var(--kc-border-strong);
+  background-color: var(--kc-surface-3);
+}
+.kingdom-app.kingdom-config-app .kc-browse-btn {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-surface-3);
+  color: var(--kc-text);
+  font-size: 13.5px;
+}
+.kingdom-app.kingdom-config-app .kc-browse-btn:hover { background: #39404a; }
+.kingdom-app.kingdom-config-app .kc-color-row { display: flex; gap: 8px; align-items: center; }
+.kingdom-app.kingdom-config-app .kc-form input[type="color"] {
+  flex: 1;
+  height: 38px;
+  padding: 3px;
+  border-radius: var(--kc-radius-sm);
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-bg);
+}
+.kingdom-app.kingdom-config-app .kc-eyedropper {
+  width: 38px; height: 38px;
+  border-radius: var(--kc-radius-sm);
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-surface-3);
+  color: var(--kc-text);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Event type tiles */
+.kingdom-app.kingdom-config-app .kc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.kingdom-app.kingdom-config-app .kc-tiles > legend {
+  padding: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--kc-muted);
+}
+.kingdom-app.kingdom-config-app .kc-tile {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px !important;
+  row-gap: 2px !important;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: var(--kc-radius);
+  background: var(--kc-bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.kingdom-app.kingdom-config-app .kc-tile:hover { border-color: rgba(232, 182, 81, 0.5); }
+.kingdom-app.kingdom-config-app .kc-tile input {
+  position: absolute;
+  opacity: 0;
+  width: 1px; height: 1px;
+  pointer-events: none;
+}
+.kingdom-app.kingdom-config-app .kc-tile__icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--kc-muted);
+  font-size: 16px;
+}
+.kingdom-app.kingdom-config-app .kc-tile__title { color: var(--kc-text); font-size: 15px; }
+.kingdom-app.kingdom-config-app .kc-tile__desc { color: var(--kc-faint); font-size: 12.5px; font-weight: 400; line-height: 1.3; }
+.kingdom-app.kingdom-config-app .kc-tile:has(input:checked) {
+  border-color: var(--kc-accent);
+  background: var(--kc-accent-dim);
+}
+.kingdom-app.kingdom-config-app .kc-tile:has(input:checked) .kc-tile__icon { background: var(--kc-accent); color: #1a1c1e; }
+.kingdom-app.kingdom-config-app .kc-tile:has(input:focus-visible) { box-shadow: var(--kc-focus); }
+
+/* Toggle chips (factions in an event, Pick Random fits) */
+.kingdom-app.kingdom-config-app .kc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.kingdom-app.kingdom-config-app .kc-chip {
+  position: relative;
+  flex-direction: row !important;
+  align-items: center;
+  padding: 6px 13px 6px 11px;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: 999px;
+  background: var(--kc-bg);
+  color: var(--kc-muted) !important;
+  font-weight: 400 !important;
+  font-size: 14px !important;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.kingdom-app.kingdom-config-app .kc-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.kingdom-app.kingdom-config-app .kc-chip > span::before {
+  content: "\f067";
+  font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free";
+  font-weight: 900;
+  font-size: 11px;
+  margin-right: 7px;
+  opacity: 0.7;
+}
+.kingdom-app.kingdom-config-app .kc-chip:hover { border-color: rgba(232, 182, 81, 0.5); color: var(--kc-text) !important; }
+.kingdom-app.kingdom-config-app .kc-chip:has(input:checked) {
+  border-color: var(--kc-accent);
+  background: var(--kc-accent-dim);
+  color: var(--kc-accent) !important;
+}
+.kingdom-app.kingdom-config-app .kc-chip:has(input:checked) > span::before { content: "\f00c"; opacity: 1; }
+.kingdom-app.kingdom-config-app .kc-chip:has(input:focus-visible) { box-shadow: var(--kc-focus); }
+
+/* Click-to-insert words */
+.kingdom-app.kingdom-config-app .kc-token-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kingdom-app.kingdom-config-app .kc-token-picker__label { font-size: 12.5px; color: var(--kc-faint); margin-right: 2px; }
+.kingdom-app.kingdom-config-app .kc-token {
+  padding: 3px 10px;
+  border: 1px dashed var(--kc-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kc-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.kingdom-app.kingdom-config-app .kc-token:hover { border-color: var(--kc-accent); color: var(--kc-accent); border-style: solid; }
+
+/* Sub-fieldsets inside a section */
+.kingdom-app.kingdom-config-app .kc-event-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-sm);
+  background: rgba(0, 0, 0, 0.12);
+}
+.kingdom-app.kingdom-config-app .kc-event-conditions > legend {
+  padding: 0 6px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--kc-text);
+}
+
+/* Repeatable row cards (abilities, pages, stages, choices) */
+.kingdom-app.kingdom-config-app .kc-cards { display: flex; flex-direction: column; gap: 8px; counter-reset: kc-card; }
+.kingdom-app.kingdom-config-app .kc-cards:empty { display: none; }
+.kingdom-app.kingdom-config-app .kc-card {
+  counter-increment: kc-card;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--kc-border-strong);
+  border-radius: var(--kc-radius);
+  background: var(--kc-bg);
+  display: block;
+}
+.kingdom-app.kingdom-config-app .kc-card__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 4px;
+}
+.kingdom-app.kingdom-config-app .kc-card:not(.is-collapsed) > .kc-card__head { border-bottom: 1px solid var(--kc-border); }
+.kingdom-app.kingdom-config-app .kc-card__toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  margin: 0;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--kc-radius-sm);
+  background: transparent;
+  color: var(--kc-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.kingdom-app.kingdom-config-app .kc-card__toggle:hover { background: rgba(255, 255, 255, 0.04); }
+.kingdom-app.kingdom-config-app .kc-card__chev { color: var(--kc-faint); font-size: 12px; transition: transform 0.2s; }
+.kingdom-app.kingdom-config-app .kc-card.is-collapsed .kc-card__chev { transform: rotate(-90deg); }
+.kingdom-app.kingdom-config-app .kc-card__num::before {
+  content: counter(kc-card);
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--kc-accent-dim);
+  color: var(--kc-accent);
+  font-size: 12.5px;
+}
+.kingdom-app.kingdom-config-app .kc-card__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kingdom-app.kingdom-config-app .kc-card__title:empty::before { content: attr(data-empty); color: var(--kc-faint); font-weight: 400; font-style: italic; }
+.kingdom-app.kingdom-config-app .kc-card__tools { display: flex; gap: 2px; }
+.kingdom-app.kingdom-config-app .kc-card:first-child [data-action="moveRowUp"],
+.kingdom-app.kingdom-config-app .kc-card:last-child [data-action="moveRowDown"] { opacity: 0.3; pointer-events: none; }
+.kingdom-app.kingdom-config-app .kc-card__body { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
+.kingdom-app.kingdom-config-app .kc-card .ability-effects { margin: 0; padding: 0; border: none; }
+
+@keyframes kc-flash {
+  from { box-shadow: 0 0 0 2px var(--kc-accent); background: rgba(232, 182, 81, 0.12); }
+  to { box-shadow: 0 0 0 0 transparent; }
+}
+.kingdom-app.kingdom-config-app .kc-flash { animation: kc-flash 0.9s ease-out; }
+
+.kingdom-app.kingdom-config-app .kc-add-btn {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px dashed rgba(232, 182, 81, 0.55);
+  background: transparent;
+  color: var(--kc-accent);
+  font-size: 14px;
+}
+.kingdom-app.kingdom-config-app .kc-add-btn:hover { background: var(--kc-accent-dim); border-style: solid; }
+.kingdom-app.kingdom-config-app .kc-mini-btn {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border: 1px dashed rgba(232, 182, 81, 0.5);
+  background: transparent;
+  color: var(--kc-accent);
+  font-size: 13px;
+}
+.kingdom-app.kingdom-config-app .kc-mini-btn:hover { background: var(--kc-accent-dim); }
+
+/* Outcome lines */
+.kingdom-app.kingdom-config-app .kc-outcomes { display: flex; flex-direction: column; gap: 6px; }
+.kingdom-app.kingdom-config-app .kc-outcomes:empty { display: none; }
+.kingdom-app.kingdom-config-app .outcome-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+/* Effects and faction checks */
+.kingdom-app.kingdom-config-app .effect-block {
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: none;
+  border-left: 3px solid rgba(232, 182, 81, 0.5);
+  border-radius: 0 var(--kc-radius-sm) var(--kc-radius-sm) 0;
+  background: rgba(255, 255, 255, 0.03);
+}
+.kingdom-app.kingdom-config-app .kc-effect-block--good { border-left-color: var(--kc-good); }
+.kingdom-app.kingdom-config-app .kc-effect-block--bad { border-left-color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .kc-block-label { font-size: 13.5px; font-weight: 700; color: var(--kc-muted); }
+.kingdom-app.kingdom-config-app .kc-effect-block--good .kc-block-label i { color: var(--kc-good); }
+.kingdom-app.kingdom-config-app .kc-effect-block--bad .kc-block-label i { color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .effect-list,
+.kingdom-app.kingdom-config-app .condition-list { display: flex; flex-direction: column; gap: 6px; }
+.kingdom-app.kingdom-config-app .effect-list:empty,
+.kingdom-app.kingdom-config-app .condition-list:empty { display: none; }
+.kingdom-app.kingdom-config-app .effect-row,
+.kingdom-app.kingdom-config-app .condition-row { gap: 6px; }
+.kingdom-app.kingdom-config-app :is(.effect-row, .condition-row) > :is(select, input) { width: auto; min-height: 34px; padding: 5px 8px; font-size: 14px; }
+.kingdom-app.kingdom-config-app :is(.effect-row, .condition-row) > .icon-btn {
+  width: 30px; height: 30px;
+  border-radius: var(--kc-radius-sm);
+  background: transparent;
+  color: var(--kc-muted);
+  font-size: 18px;
+}
+.kingdom-app.kingdom-config-app :is(.effect-row, .condition-row) > .icon-btn:hover { background: var(--kc-danger-bg); color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .effect-readback { margin: 0; font-size: 13.5px; font-style: italic; color: var(--kc-accent); }
+.kingdom-app.kingdom-config-app .effect-readback:empty { display: none; }
+
+/* Mood ladder */
+.kingdom-app.kingdom-config-app .kc-ladder__row {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px !important;
+}
+.kingdom-app.kingdom-config-app .kc-ladder__row b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 34px;
+  border-radius: var(--kc-radius-sm);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.kingdom-app.kingdom-config-app .kc-ladder__row--up b { background: rgba(143, 214, 148, 0.15); color: var(--kc-good); }
+.kingdom-app.kingdom-config-app .kc-ladder__row--down b { background: rgba(239, 138, 138, 0.15); color: var(--kc-danger); }
+
+/* Sticky save bar */
+.kingdom-app.kingdom-config-app .kc-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: auto -22px 0;
+  padding: 12px 22px;
+  border-top: 1px solid var(--kc-border);
+  background: color-mix(in srgb, var(--kc-bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+.kingdom-app.kingdom-config-app .kc-savebar__status {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--kc-faint);
+}
+.kingdom-app.kingdom-config-app .kc-savebar__status::before {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+.kingdom-app.kingdom-config-app .kc-savebar.is-dirty .kc-savebar__status { color: var(--kc-accent); font-weight: 700; }
+.kingdom-app.kingdom-config-app .kc-savebar.is-dirty .kc-savebar__status::before { background: var(--kc-accent); box-shadow: 0 0 8px var(--kc-accent); }
+.kingdom-app.kingdom-config-app .kc-savebar__keys {
+  font-size: 12px;
+  color: var(--kc-faint);
+  padding: 2px 7px;
+  border: 1px solid var(--kc-border);
+  border-radius: 5px;
+}
+.kingdom-app.kingdom-config-app .kc-hint { color: var(--kc-faint); font-style: italic; font-size: 13.5px; margin: 0; }
+
+/* --- GM Tools tab ---------------------------------------------------- */
+.kingdom-app.kingdom-config-app .kc-body--tools { overflow-y: auto; }
+.kingdom-app.kingdom-config-app .kc-tools {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 18px 22px 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+.kingdom-app.kingdom-config-app .kc-toolcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--kc-border);
+  border-radius: 14px;
+  background: var(--kc-surface);
+}
+.kingdom-app.kingdom-config-app .kc-toolcard:first-child { grid-column: 1 / -1; }
+.kingdom-app.kingdom-config-app .kc-toolcard h3,
+.kingdom-app.kingdom-config-app .kc-danger-zone > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--kc-text);
+}
+.kingdom-app.kingdom-config-app .kc-toolcard h3 i { color: var(--kc-accent); }
+.kingdom-app.kingdom-config-app .kc-toolcard__desc { margin: 0; color: var(--kc-faint); font-size: 13.5px; }
+.kingdom-app.kingdom-config-app .kc-toolgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.kingdom-app.kingdom-config-app .kc-toolbtn {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--kc-border-strong);
+  background: var(--kc-surface-2);
+  color: var(--kc-text);
+  font-size: 14.5px;
+  text-align: left;
+}
+.kingdom-app.kingdom-config-app .kc-toolbtn i { width: 18px; text-align: center; color: var(--kc-accent); }
+.kingdom-app.kingdom-config-app .kc-toolbtn:hover { background: var(--kc-surface-3); border-color: rgba(232, 182, 81, 0.45); }
+.kingdom-app.kingdom-config-app .kc-toolbtn.kc-danger { border-color: rgba(239, 138, 138, 0.35); color: #f6c9c9; }
+.kingdom-app.kingdom-config-app .kc-toolbtn.kc-danger i { color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .kc-toolbtn.kc-danger:hover { background: var(--kc-danger-bg) !important; border-color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .kc-toolgrid--danger { padding-top: 10px; border-top: 1px dashed var(--kc-border); }
+.kingdom-app.kingdom-config-app .kc-danger-zone { border-color: rgba(239, 138, 138, 0.3); }
+.kingdom-app.kingdom-config-app .kc-danger-zone > summary { cursor: pointer; list-style: none; }
+.kingdom-app.kingdom-config-app .kc-danger-zone > summary::-webkit-details-marker { display: none; }
+.kingdom-app.kingdom-config-app .kc-danger-zone > summary > i:first-child { color: var(--kc-danger); }
+.kingdom-app.kingdom-config-app .kc-danger-zone > summary .kc-section__chev { margin-left: auto; }
+
+/* Switch */
+.kingdom-app.kingdom-config-app .kc-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font-size: 14.5px;
+  color: var(--kc-text);
+  cursor: pointer;
+}
+.kingdom-app.kingdom-config-app .kc-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kingdom-app.kingdom-config-app .kc-switch__track {
+  position: relative;
+  width: 40px; height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s;
+}
+.kingdom-app.kingdom-config-app .kc-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.kingdom-app.kingdom-config-app .kc-switch input:checked + .kc-switch__track { background: var(--kc-accent); }
+.kingdom-app.kingdom-config-app .kc-switch input:checked + .kc-switch__track::after { transform: translateX(18px); }
+.kingdom-app.kingdom-config-app .kc-switch input:focus-visible + .kc-switch__track { box-shadow: var(--kc-focus); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kingdom-app.kingdom-config-app * { transition: none !important; animation: none !important; }
+}
+/* Foundry gives buttons and inputs a fixed height; these lay out by padding */
+.kingdom-app.kingdom-config-app :is(.kc-btn, .kc-ghost, .kc-primary, .kc-new-btn, .kc-add-btn, .kc-toolbtn, .kc-browse-btn, .kc-mini-btn, .kc-token, .kc-tab, .kc-item__main, .kc-card__toggle) {
+  height: auto;
+  min-height: 0;
+}
+.kingdom-app.kingdom-config-app .kc-toolbtn { min-height: 44px; }
+.kingdom-app.kingdom-config-app .kc-danger-zone { align-self: start; }
+.kingdom-app.kingdom-config-app .kc-tile { align-items: start; }
+.kingdom-app.kingdom-config-app .kc-tile__icon { align-self: center; }
+.kingdom-app.kingdom-config-app .kc-form label > .kc-field-hint { margin-top: -4px; }

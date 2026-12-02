@@ -1,797 +1,1193 @@
 <div class="kc-screen">
-  <div class="kc-name-bar">
-    <label>Kingdom Name
-      <input type="text" id="kingdom-name-input" value="{{kingdomName}}">
-    </label>
-    <button type="button" data-action="saveName">Save Name</button>
-  </div>
-
-  <div class="kc-utilities">
-    <div class="kc-utilities__row">
-      <span class="kc-utilities__label">Kingdom Actions:</span>
-      <button type="button" data-action="gmClaimHex">Claim a Hex</button>
-      <button type="button" data-action="gmBuildDistrict">Build a District</button>
-      <button type="button" data-action="gmExpediteLabour">Expedite a District</button>
-      <button type="button" data-action="gmMarkReconnoitered">Mark Hex Reconnoitered</button>
-      <button type="button" data-action="gmUpgradeBuilding">Upgrade a District</button>
-      <button type="button" data-action="gmMoveDistrict">Move Two Districts</button>
-      <button type="button" data-action="gmLevelUpStore">Level Up a Store</button>
-      <button type="button" data-action="gmManageBankStorage" title="Deposit or withdraw KW on a Bank (or any building with storage) — a free action, not part of the 3-action turn economy">Manage Bank Storage</button>
-      <button type="button" class="kc-danger" data-action="gmDestroyDistrict">Destroy a District</button>
-      <button type="button" class="kc-danger" data-action="gmUnclaimHex">Unclaim a Hex</button>
-      <label class="kc-utilities__toggle">
-        <input type="checkbox" data-action="toggleIgnoreKwCosts" {{#if ignoreGmKwCosts}}checked{{/if}}>
-        Ignore KW costs for these buttons
-      </label>
+  {{!-- ================================================================ --}}
+  {{!-- Header: kingdom name + section tabs                                --}}
+  {{!-- ================================================================ --}}
+  <header class="kc-top">
+    <div class="kc-top__brand" aria-hidden="true"><i class="fa-solid fa-chess-rook"></i></div>
+    <div class="kc-top__name">
+      <label for="kingdom-name-input" class="kc-top__label">Kingdom name</label>
+      <div class="kc-top__namerow">
+        <input type="text" id="kingdom-name-input" value="{{kingdomName}}" autocomplete="off">
+        <button type="button" class="kc-btn kc-btn--small" data-action="saveName" title="Save the kingdom name (or press Enter)">
+          <i class="fa-solid fa-check" aria-hidden="true"></i> Save
+        </button>
+      </div>
     </div>
-
-    <div class="kc-utilities__row">
-      <span class="kc-utilities__label">Map Maintenance:</span>
-      <button type="button" data-action="gmUnlockTiles" title="Unlocks every tile on the current scene so any stray one can be selected and deleted normally">Unlock All Tiles</button>
-      <button type="button" data-action="gmRecenterTiles" title="Recomputes position/size AND re-syncs the image for every already-placed single-mode district tile from its current building definition — run this after changing a building's art in Config, since existing placed tiles don't update automatically">Recenter District Tiles</button>
-      <button type="button" class="kc-danger" data-action="gmClearHexOverlays" title="Wipes every hex border/fill drawing this module has made on the current scene">Clear Hex Overlays</button>
-      <button type="button" class="kc-danger" data-action="gmClearReconMarkers" title="Wipes every Reconnoitered marker drawing without touching the underlying flag data">Clear Recon Markers</button>
-    </div>
-
-    <div class="kc-utilities__row">
-      <span class="kc-utilities__label">Data Reset:</span>
-      <button type="button" class="kc-danger" data-action="resetDomains" title="Immediately resets and publishes Domains from the module defaults — needed after an update if new fields (like contextual-button data) aren't showing up">Reset Domains</button>
-      <button type="button" class="kc-danger" data-action="resetUniversalActions" title="Immediately resets and publishes Universal Actions from the module defaults — same fix, for Universal Actions">Reset Universal Actions</button>
-      <button type="button" class="kc-danger" data-action="resetEvents" title="Immediately resets and publishes Events from the module defaults — fixes an event saved before tint color / condition tags / type existed">Reset Events</button>
-      <span class="kc-utilities__spacer"></span>
-      <button type="button" data-action="addFactionPack" title="Leaders, rivals, ladders and favours for your factions, plus Oleg, the Sootscales, Restov and a set of events. Only fills in empty fields.">Add Faction Pack</button>
-      <button type="button" data-action="exportBackup">Export Backup File</button>
-      <button type="button" data-action="importBackup">Import Backup</button>
-    </div>
-  </div>
-
-  <header class="kc-header">
-    <nav class="kc-tabs">
-      <button type="button" class="kc-tab {{#if domainsActive}}kc-tab--active{{/if}}" data-action="selectSection" data-section="domains">Domains</button>
-      <button type="button" class="kc-tab {{#if eventsActive}}kc-tab--active{{/if}}" data-action="selectSection" data-section="events">Events</button>
-      <button type="button" class="kc-tab {{#if buildingsActive}}kc-tab--active{{/if}}" data-action="selectSection" data-section="buildings">Buildings</button>
-      <button type="button" class="kc-tab {{#if transformationsActive}}kc-tab--active{{/if}}" data-action="selectSection" data-section="transformations">Transformations</button>
-      <button type="button" class="kc-tab {{#if factionsActive}}kc-tab--active{{/if}}" data-action="selectSection" data-section="factions">Factions</button>
-    </nav>
   </header>
 
-  <div class="kc-body" data-section-panel="domains" {{#unless domainsActive}}hidden{{/unless}}>
-    <div class="kc-list">
-      <button type="button" class="kc-new-btn" data-action="newDomain">+ New Domain</button>
-      {{#each domains}}
-        <div class="kc-list-item">
-          <span class="kc-list-item__name">{{this.name}}{{#if this.grantingNodeName}} <span class="kc-list-item__meta">&middot; &#128279; {{this.grantingNodeName}}</span>{{/if}}</span>
-          <div class="kc-list-item__actions">
-            <button type="button" data-action="editDomain" data-domain-id="{{this.id}}">Edit</button>
-            <button type="button" class="kc-danger" data-action="deleteDomain" data-domain-id="{{this.id}}">Delete</button>
-          </div>
-        </div>
-      {{/each}}
-    </div>
+  <nav class="kc-tabs" role="tablist" aria-label="Kingdom configuration sections">
+    {{#each tabs}}
+      <button type="button" role="tab" id="kc-tab-{{this.id}}" class="kc-tab {{#if this.active}}kc-tab--active{{/if}}"
+        aria-selected="{{#if this.active}}true{{else}}false{{/if}}" aria-controls="kc-panel-{{this.id}}" tabindex="{{#if this.active}}0{{else}}-1{{/if}}"
+        data-action="selectSection" data-section="{{this.id}}">
+        <i class="fa-solid {{this.icon}}" aria-hidden="true"></i>
+        <span>{{this.label}}</span>
+        {{#if this.count}}<span class="kc-count" aria-label="{{this.count}} items">{{this.count}}</span>{{/if}}
+      </button>
+    {{/each}}
+  </nav>
 
-    <div class="kc-editor">
+  {{!-- ================================================================ --}}
+  {{!-- DOMAINS                                                            --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body" id="kc-panel-domains" role="tabpanel" aria-labelledby="kc-tab-domains" data-section-panel="domains" {{#unless domainsActive}}hidden{{/unless}}>
+    <aside class="kc-list" aria-label="Domains">
+      <div class="kc-list__head">
+        <button type="button" class="kc-new-btn" data-action="newDomain"><i class="fa-solid fa-plus" aria-hidden="true"></i> New domain</button>
+        <label class="kc-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="kc-sr">Search domains</span>
+          <input type="search" class="kc-search__input" data-filter="domains" placeholder="Search domains" autocomplete="off">
+        </label>
+      </div>
+      <ul class="kc-items" data-filter-list="domains">
+        {{#each domains}}
+          <li class="kc-item {{#if this.active}}is-active{{/if}}" data-search="{{this.search}}">
+            <button type="button" class="kc-item__main" data-action="editDomain" data-domain-id="{{this.id}}" {{#if this.active}}aria-current="true"{{/if}}>
+              <span class="kc-item__thumb" style="background-image:url('{{this.portrait}}');"></span>
+              <span class="kc-item__text">
+                <span class="kc-item__name">{{this.name}}</span>
+                <span class="kc-item__meta">
+                  {{this.abilityCount}} {{#if this.oneAbility}}ability{{else}}abilities{{/if}}
+                  {{#if this.grantingNodeName}}<span class="kc-pill" title="Unlocked by research"><i class="fa-solid fa-flask" aria-hidden="true"></i> {{this.grantingNodeName}}</span>{{/if}}
+                </span>
+              </span>
+            </button>
+            <div class="kc-item__tools">
+              <button type="button" class="kc-icon" data-action="duplicateDomain" data-domain-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
+              <button type="button" class="kc-icon kc-icon--danger" data-action="deleteDomain" data-domain-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="kc-empty" data-filter-empty="domains" hidden>Nothing matches that search.</p>
+    </aside>
+
+    <section class="kc-editor" aria-label="Domain editor">
       {{#if editingDomain}}
         <div class="kc-form">
-          <label>Name
-            <input type="text" id="domain-name" value="{{editingDomain.name}}" placeholder="The Treasurer">
-          </label>
-          <label>Portrait
-            <div class="kc-file-row">
-              <div class="kc-thumb" style="background-image:url('{{editingDomain.portrait}}');"></div>
-              <input type="text" id="domain-portrait" value="{{editingDomain.portrait}}" placeholder="modules/pf2e-revamped-kingdoms/images/example.jpg or a full https:// URL">
-              <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="domain-portrait">Browse</button>
-            </div>
-          </label>
-          <label class="kc-checkbox">
-            <input type="checkbox" id="domain-remote" {{#if editingDomain.remote}}checked{{/if}}>
-            Hotlinked / externally hosted image
-          </label>
-          <label>Tags <span class="kc-field-hint">(comma-separated)</span>
-            <input type="text" id="domain-tags" value="{{editingDomain.tagsJoined}}" placeholder="Combat, Exploration, Challenges">
-          </label>
-          <label>Note <span class="kc-field-hint">(optional italic footer text)</span>
-            <input type="text" id="domain-note" value="{{editingDomain.note}}">
-          </label>
-          <label class="kc-checkbox">
-            <input type="checkbox" id="domain-research-locked" {{#if editingDomain.researchLocked}}checked{{/if}}>
-            Requires a research node to unlock <span class="kc-field-hint">(link it from that node's "Grants Job Domain" field in the Research Tree — this domain won't appear in the Kingdom app for anyone until unlocked)</span>
-          </label>
-
-          <div class="kc-abilities">
-            <div class="kc-abilities__header">
-              <span>Abilities</span>
-              <button type="button" data-action="addAbility">+ Add Ability</button>
-            </div>
-            <div id="abilities-list">
-              {{#each editingDomain.abilities}}
-                <div class="ability-row" data-happiness-faction-id="{{this.happinessFactionId}}">
-                  <div class="config-row">
-                    <input type="text" class="ability-title" placeholder="Ability name" value="{{this.title}}">
-                    <input type="text" class="ability-costs" placeholder="Costs e.g. 1 or 2,3" value="{{this.costsJoined}}">
-                    <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
-                  </div>
-                  <textarea class="ability-description" placeholder="Description (HTML allowed: <p>, <ul><li>, <strong>, <em>)" rows="4">{{this.description}}</textarea>
-                  <div class="config-row ability-effects">
-                    <label class="kc-inline-label">Proposed KW
-                      <input type="number" class="ability-kw-effect" value="{{this.kwEffect}}">
-                    </label>
-                    <label class="kc-inline-label">Faction
-                      <select class="ability-faction">
-                        <option value="">None</option>
-                        {{#each ../factions}}
-                          <option value="{{this.id}}">{{this.name}}</option>
-                        {{/each}}
-                      </select>
-                    </label>
-                    <label class="kc-inline-label">Proposed happiness
-                      <input type="number" class="ability-happiness-effect" value="{{this.happinessEffect}}">
-                    </label>
-                  </div>
-                </div>
-              {{/each}}
+          <div class="kc-hero">
+            <div class="kc-hero__img" data-hero-img="#domain-portrait" style="background-image:url('{{editingDomain.portrait}}');"></div>
+            <div class="kc-hero__text">
+              <span class="kc-hero__kicker">{{#if editingDomain.isNew}}New domain{{else}}Editing domain{{/if}}</span>
+              <h2 class="kc-hero__title" data-hero-title="#domain-name" data-empty="Unnamed domain">{{editingDomain.name}}</h2>
             </div>
           </div>
 
-          <div class="kc-form-actions">
-            <button type="button" class="kc-primary" data-action="saveDomain">Save Domain</button>
-            <button type="button" data-action="cancelDomain">Cancel</button>
+          <details class="kc-section" data-remember="domain-basics" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-id-badge"></i></span><span class="kc-section__text"><span class="kc-section__title">Basics</span><span class="kc-section__desc">Name, portrait and tags</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label>Name
+                <input type="text" id="domain-name" value="{{editingDomain.name}}" placeholder="The Treasurer">
+              </label>
+              <label>Portrait
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{editingDomain.portrait}}');"></div>
+                  <input type="text" id="domain-portrait" value="{{editingDomain.portrait}}" placeholder="Pick an image, or paste a path or https:// link">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="domain-portrait"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                </div>
+              </label>
+              <label class="kc-checkbox">
+                <input type="checkbox" id="domain-remote" {{#if editingDomain.remote}}checked{{/if}}>
+                The portrait is hosted on another website
+              </label>
+              <div class="kc-grid-2">
+                <label>Tags <span class="kc-field-hint">separate with commas</span>
+                  <input type="text" id="domain-tags" value="{{editingDomain.tagsJoined}}" placeholder="Combat, Exploration, Challenges">
+                </label>
+                <label>Footnote <span class="kc-field-hint">optional, shown in italics</span>
+                  <input type="text" id="domain-note" value="{{editingDomain.note}}">
+                </label>
+              </div>
+              <label class="kc-checkbox">
+                <input type="checkbox" id="domain-research-locked" {{#if editingDomain.researchLocked}}checked{{/if}}>
+                <span>Locked behind research <span class="kc-field-hint">Hidden from everyone until a Research Tree node with "Grants Job Domain" unlocks it.</span></span>
+              </label>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="domain-abilities" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-wand-sparkles"></i></span><span class="kc-section__text"><span class="kc-section__title">Abilities</span><span class="kc-section__desc">What this domain can do on a turn</span></span><span class="kc-count">{{editingDomain.abilities.length}}</span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div id="abilities-list" class="kc-cards">
+                {{#each editingDomain.abilities}}
+                  <div class="ability-row kc-card" data-happiness-faction-id="{{this.happinessFactionId}}">
+                    <div class="kc-card__head">
+                      <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+                        <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+                        <span class="kc-card__num" aria-hidden="true"></span>
+                        <span class="kc-card__title" data-empty="New ability">{{this.title}}</span>
+                      </button>
+                      <div class="kc-card__tools">
+                        <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this ability"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                      </div>
+                    </div>
+                    <div class="kc-card__body">
+                      <div class="kc-grid-2 kc-grid-2--wide-first">
+                        <label>Name<input type="text" class="ability-title kc-card__source" placeholder="Collect Taxes" value="{{this.title}}"></label>
+                        <label>Actions <span class="kc-field-hint">e.g. 1, or 2,3</span><input type="text" class="ability-costs" placeholder="1" value="{{this.costsJoined}}"></label>
+                      </div>
+                      <label>Description <span class="kc-field-hint">basic HTML works: &lt;p&gt;, &lt;ul&gt;&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;</span>
+                        <textarea class="ability-description" rows="4">{{this.description}}</textarea>
+                      </label>
+                      <div class="kc-grid-3 ability-effects">
+                        <label>Proposed KW<input type="number" class="ability-kw-effect" value="{{this.kwEffect}}"></label>
+                        <label>Faction
+                          <select class="ability-faction">
+                            <option value="">None</option>
+                            {{#each ../factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+                          </select>
+                        </label>
+                        <label>Proposed happiness<input type="number" class="ability-happiness-effect" value="{{this.happinessEffect}}"></label>
+                      </div>
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+              <button type="button" class="kc-add-btn" data-action="addAbility"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add ability</button>
+            </div>
+          </details>
+
+          <div class="kc-form-actions kc-savebar">
+            <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+            <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost" data-action="cancelDomain">Close</button>
+            <button type="button" class="kc-primary" data-action="saveDomain"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save domain</button>
           </div>
         </div>
       {{else}}
-        <p class="kc-hint">Select a domain to edit, or click "New Domain".</p>
+        <div class="kc-blank">
+          <i class="fa-solid fa-crown" aria-hidden="true"></i>
+          <h2>Domains</h2>
+          <p>The jobs your players fill, and the abilities each one gives them.</p>
+          <p class="kc-hint">Pick one on the left, or start a new one.</p>
+          <button type="button" class="kc-primary" data-action="newDomain"><i class="fa-solid fa-plus" aria-hidden="true"></i> New domain</button>
+        </div>
       {{/if}}
-    </div>
+    </section>
   </div>
 
-  <div class="kc-body" data-section-panel="events" {{#unless eventsActive}}hidden{{/unless}}>
-    <div class="kc-list">
-      <button type="button" class="kc-new-btn" data-action="newEvent">+ New Event</button>
-      {{#each events}}
-        <div class="kc-list-item">
-          <span class="kc-list-item__name">{{this.title}}</span>
-          <div class="kc-list-item__actions">
-            <button type="button" data-action="editEvent" data-event-id="{{this.id}}">Edit</button>
-            <button type="button" class="kc-danger" data-action="deleteEvent" data-event-id="{{this.id}}">Delete</button>
-          </div>
-        </div>
-      {{/each}}
-
-      <div class="kc-memories">
-        <h4 class="kc-memories__title">The kingdom remembers</h4>
-        {{#each memories}}
-          <div class="kc-memory">
-            <span>{{this.label}}</span>
-            <button type="button" class="icon-btn" data-action="forgetMemory" data-key="{{this.key}}" title="Forget this" aria-label="Forget this">&times;</button>
-          </div>
-        {{/each}}
-        {{#unless memories.length}}<p class="kc-hint">Nothing yet. Event choices add to this.</p>{{/unless}}
-        <div class="kc-memory-add">
-          <input type="text" id="memory-add-input" placeholder="Remember something by hand">
-          <button type="button" data-action="addMemory">Add</button>
-        </div>
+  {{!-- ================================================================ --}}
+  {{!-- EVENTS                                                             --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body" id="kc-panel-events" role="tabpanel" aria-labelledby="kc-tab-events" data-section-panel="events" {{#unless eventsActive}}hidden{{/unless}}>
+    <aside class="kc-list" aria-label="Events">
+      <div class="kc-list__head">
+        <button type="button" class="kc-new-btn" data-action="newEvent"><i class="fa-solid fa-plus" aria-hidden="true"></i> New event</button>
+        <label class="kc-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="kc-sr">Search events</span>
+          <input type="search" class="kc-search__input" data-filter="events" placeholder="Search events" autocomplete="off">
+        </label>
       </div>
-    </div>
+      <ul class="kc-items" data-filter-list="events">
+        {{#each events}}
+          <li class="kc-item {{#if this.active}}is-active{{/if}}" data-search="{{this.search}}">
+            <button type="button" class="kc-item__main" data-action="editEvent" data-event-id="{{this.id}}" {{#if this.active}}aria-current="true"{{/if}}>
+              <span class="kc-item__thumb" style="background-image:url('{{this.art}}'); background-color: {{this.tintColor}};"></span>
+              <span class="kc-item__text">
+                <span class="kc-item__name">{{#if this.title}}{{this.title}}{{else}}(untitled){{/if}}</span>
+                <span class="kc-item__meta">
+                  <span class="kc-pill kc-pill--{{this.typeId}}"><i class="fa-solid {{this.typeIcon}}" aria-hidden="true"></i> {{this.typeShort}}</span>
+                  {{#if this.category}}<span>{{this.category}}</span>{{/if}}
+                </span>
+              </span>
+            </button>
+            <div class="kc-item__tools">
+              <button type="button" class="kc-icon" data-action="duplicateEvent" data-event-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.title}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
+              <button type="button" class="kc-icon kc-icon--danger" data-action="deleteEvent" data-event-id="{{this.id}}" title="Delete" aria-label="Delete {{this.title}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="kc-empty" data-filter-empty="events" hidden>Nothing matches that search.</p>
 
-    <div class="kc-editor">
+      <details class="kc-history" data-remember="history" open>
+        <summary>
+          <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
+          <span class="kc-history__title">Kingdom History Choice</span>
+          <span class="kc-count">{{memories.length}}</span>
+          <i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i>
+        </summary>
+        <p class="kc-history__desc">Big decisions the kingdom has made. Event choices add to this list, and events can check it before they come up.</p>
+        <ul class="kc-history__list">
+          {{#each memories}}
+            <li class="kc-memory">
+              <span class="kc-memory__label">{{this.label}}</span>
+              {{#if this.turn}}<span class="kc-memory__turn" title="Kingdom turn">T{{this.turn}}</span>{{/if}}
+              <button type="button" class="kc-icon kc-icon--danger" data-action="forgetMemory" data-key="{{this.key}}" title="Remove" aria-label="Remove {{this.label}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </li>
+          {{/each}}
+        </ul>
+        {{#unless memories.length}}<p class="kc-hint">Empty so far.</p>{{/unless}}
+        <div class="kc-memory-add">
+          <label class="kc-sr" for="memory-add-input">Add a Kingdom History Choice</label>
+          <input type="text" id="memory-add-input" placeholder="Add one by hand">
+          <button type="button" class="kc-btn kc-btn--small" data-action="addMemory"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add</button>
+        </div>
+      </details>
+    </aside>
+
+    <section class="kc-editor" aria-label="Event editor">
       {{#if editingEvent}}
         <div class="kc-form">
-          <label>Title
-            <input type="text" id="event-title-input" value="{{editingEvent.title}}" placeholder="Scientific Invention">
-          </label>
-          <label>Category <span class="kc-field-hint">(groups this event in the picker — e.g. "Combat", "Diplomacy", "Discovery". Free text.)</span>
-            <input type="text" id="event-category" value="{{editingEvent.category}}" placeholder="Discovery">
-          </label>
-          <label>Art <span class="kc-field-hint">(default image — pages/stages below can override this)</span>
-            <div class="kc-file-row">
-              <div class="kc-thumb" style="background-image:url('{{editingEvent.art}}');"></div>
-              <input type="text" id="event-art" value="{{editingEvent.art}}" placeholder="modules/pf2e-revamped-kingdoms/images/example.jpg or a full https:// URL">
-              <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="event-art">Browse</button>
+          <div class="kc-hero kc-hero--event" data-hero-tint="#event-tint-color" style="--kc-tint: {{editingEvent.tintColor}};">
+            <div class="kc-hero__img kc-hero__img--wide" data-hero-img="#event-art" style="background-image:url('{{editingEvent.art}}');"></div>
+            <div class="kc-hero__text">
+              <span class="kc-hero__kicker">{{#if editingEvent.isNew}}New event{{else}}Editing event{{/if}} &middot; preview</span>
+              <h2 class="kc-hero__title" data-hero-title="#event-title-input" data-empty="Untitled event">{{editingEvent.title}}</h2>
             </div>
-          </label>
-          <label>Background Tint <span class="kc-field-hint">(the image fades into this color — pick something close to its dominant tone)</span>
-            <div class="kc-color-row">
-              <input type="color" id="event-tint-color" value="{{editingEvent.tintColor}}">
-              <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a color from anywhere on screen">&#128167;</button>
-            </div>
-          </label>
-
-          <fieldset class="kc-event-type">
-            <legend>Delivery type</legend>
-            {{#each editingEvent.typeChoices}}
-              <label class="kc-radio">
-                <input type="radio" name="event-type" class="event-type-radio" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
-                {{this.label}}
-              </label>
-            {{/each}}
-          </fieldset>
-
-          <div data-event-type-section="single,petition" {{#unless editingEvent.isSingleOrPetition}}hidden{{/unless}}>
-            <label>Body <span class="kc-field-hint">(HTML allowed. For a petition, say what they want done.)</span>
-              <textarea id="event-body" rows="6">{{editingEvent.body}}</textarea>
-            </label>
           </div>
 
-          <div data-event-type-section="multiscreen" {{#unless editingEvent.isMultiscreen}}hidden{{/unless}}>
-            <div class="kc-abilities">
-              <div class="kc-abilities__header">
-                <span>Pages <span class="kc-field-hint">(shown in order — Prev/Next during the turn)</span></span>
-                <button type="button" data-action="addPage">+ Add Page</button>
+          <details class="kc-section" data-remember="event-basics" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-feather"></i></span><span class="kc-section__text"><span class="kc-section__title">Basics</span><span class="kc-section__desc">Title, category and how it plays out</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2 kc-grid-2--wide-first">
+                <label>Title
+                  <input type="text" id="event-title-input" value="{{editingEvent.title}}" placeholder="Scientific Invention">
+                </label>
+                <label>Category <span class="kc-field-hint">groups it in the picker</span>
+                  <input type="text" id="event-category" value="{{editingEvent.category}}" placeholder="Discovery" list="kc-event-categories">
+                </label>
               </div>
-              <div id="pages-list">
-                {{#each editingEvent.pages}}
-                  <div class="page-row">
-                    <input type="text" class="page-title" placeholder="Page title (optional — falls back to event title)" value="{{this.title}}">
-                    <div class="kc-file-row">
-                      <div class="kc-thumb" style="background-image:url('{{this.art}}');"></div>
-                      <input type="text" class="page-art" placeholder="Page image (optional — falls back to event art)" value="{{this.art}}">
-                      <button type="button" class="kc-browse-btn" data-action="browsePageImage">Browse</button>
-                    </div>
-                    <div class="kc-color-row">
-                      <input type="color" class="page-tint" value="{{#if this.tintColor}}{{this.tintColor}}{{else}}#1b2e1f{{/if}}">
-                      <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a color from anywhere on screen">&#128167;</button>
-                    </div>
-                    <textarea class="page-body" rows="4" placeholder="Page body (HTML allowed)">{{this.body}}</textarea>
-                    <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
-                  </div>
+              <datalist id="kc-event-categories">{{#each eventCategoryNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+
+              <fieldset class="kc-event-type kc-tiles">
+                <legend>How it plays out</legend>
+                {{#each editingEvent.typeChoices}}
+                  <label class="kc-tile">
+                    <input type="radio" name="event-type" class="event-type-radio" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+                    <i class="fa-solid {{this.icon}} kc-tile__icon" aria-hidden="true"></i>
+                    <span class="kc-tile__title">{{this.short}}</span>
+                    <span class="kc-tile__desc">{{this.desc}}</span>
+                  </label>
                 {{/each}}
-              </div>
+              </fieldset>
             </div>
-          </div>
+          </details>
 
-          <div data-event-type-section="questline" {{#unless editingEvent.isQuestline}}hidden{{/unless}}>
-            <div class="kc-abilities">
-              <div class="kc-abilities__header">
-                <span>Stages <span class="kc-field-hint">(progress persists across kingdom turns — advanced one at a time, no going back)</span></span>
-                <button type="button" data-action="addStage">+ Add Stage</button>
-              </div>
-              <div id="stages-list">
-                {{#each editingEvent.stages}}
-                  <div class="stage-row">
-                    <input type="text" class="stage-title" placeholder="Stage title (optional — falls back to event title)" value="{{this.title}}">
-                    <div class="kc-file-row">
-                      <div class="kc-thumb" style="background-image:url('{{this.art}}');"></div>
-                      <input type="text" class="stage-art" placeholder="Stage image (optional — falls back to event art)" value="{{this.art}}">
-                      <button type="button" class="kc-browse-btn" data-action="browseStageImage">Browse</button>
-                    </div>
-                    <div class="kc-color-row">
-                      <input type="color" class="stage-tint" value="{{#if this.tintColor}}{{this.tintColor}}{{else}}#1b2e1f{{/if}}">
-                      <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a color from anywhere on screen">&#128167;</button>
-                    </div>
-                    <textarea class="stage-body" rows="4" placeholder="Stage body (HTML allowed)">{{this.body}}</textarea>
-                    <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
-                  </div>
-                {{/each}}
-              </div>
-            </div>
-          </div>
-
-          <fieldset class="kc-event-conditions">
-            <legend>Who's in this event <span class="kc-field-hint">(their leaders' portraits and quotes show on the event screen)</span></legend>
-            {{#each editingEvent.featuredChoices}}
-              <label class="kc-checkbox">
-                <input type="checkbox" class="event-featured-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
-                {{this.name}}
-              </label>
-            {{/each}}
-            {{#unless editingEvent.featuredChoices.length}}<p class="kc-hint">No factions yet.</p>{{/unless}}
-          </fieldset>
-
-          <div class="kc-abilities" data-event-type-section="single,multiscreen,questline" {{#if editingEvent.isPetition}}hidden{{/if}}>
-            <div class="kc-abilities__header">
-              <span>Choices <span class="kc-field-hint">(buttons on the event screen. Clicking one makes its changes straight away. Shown on the last page or stage.)</span></span>
-              <button type="button" data-action="addChoice">+ Add Choice</button>
-            </div>
-            <div id="choices-list">
-              {{#each editingEvent.choices}}
-                <div class="choice-row">
-                  <div class="config-row">
-                    <input type="text" class="choice-label" placeholder="Button text, e.g. Spare the oak" value="{{this.label}}">
-                    <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
-                  </div>
-                  <input type="text" class="choice-text" placeholder="A line under the button (optional)" value="{{this.text}}">
-                  <div class="effect-block">
-                <div class="effect-list" data-effects="{{this.effectsJson}}"></div>
-                <button type="button" class="kc-mini-btn" data-action="addEffect">+ Add effect</button>
-                <p class="effect-readback"></p>
-              </div>
+          <details class="kc-section" data-remember="event-look">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-palette"></i></span><span class="kc-section__text"><span class="kc-section__title">Art &amp; colour</span><span class="kc-section__desc">The picture and the colour it fades into</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label>Art <span class="kc-field-hint">pages and stages can use their own instead</span>
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{editingEvent.art}}');"></div>
+                  <input type="text" id="event-art" value="{{editingEvent.art}}" placeholder="Pick an image, or paste a path or https:// link">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="event-art"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
                 </div>
-              {{/each}}
+              </label>
+              <label>Background colour <span class="kc-field-hint">pick something close to the art so the fade looks right</span>
+                <div class="kc-color-row">
+                  <input type="color" id="event-tint-color" value="{{editingEvent.tintColor}}">
+                  <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a colour from anywhere on screen" aria-label="Pick a colour from the screen"><i class="fa-solid fa-eye-dropper" aria-hidden="true"></i></button>
+                </div>
+              </label>
             </div>
-          </div>
+          </details>
 
-          <div class="kc-abilities" data-event-type-section="petition" {{#unless editingEvent.isPetition}}hidden{{/unless}}>
-            <div class="config-row">
-              <label class="kc-inline-label">Who's asking
-                <select id="petition-faction" data-value="{{editingEvent.petition.factionId}}">
-                  <option value="">Choose a faction</option>
-                  {{#each factions}}
-                    <option value="{{this.id}}">{{this.name}}</option>
+          <details class="kc-section" data-remember="event-story" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span><span class="kc-section__text"><span class="kc-section__title">Story</span><span class="kc-section__desc">What the players read</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div data-event-type-section="single,petition" {{#unless editingEvent.isSingleOrPetition}}hidden{{/unless}}>
+                <label>Text <span class="kc-field-hint">basic HTML works. For a petition, say what they're asking for.</span>
+                  <textarea id="event-body" rows="7">{{editingEvent.body}}</textarea>
+                </label>
+              </div>
+
+              <div data-event-type-section="multiscreen" {{#unless editingEvent.isMultiscreen}}hidden{{/unless}}>
+                <p class="kc-section__note">Pages run in order. You flip through them with Prev and Next during the turn.</p>
+                <div id="pages-list" class="kc-cards">
+                  {{#each editingEvent.pages}}
+                    <div class="page-row kc-card">
+                      <div class="kc-card__head">
+                        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+                          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+                          <span class="kc-card__num" aria-hidden="true"></span>
+                          <span class="kc-card__title" data-empty="Untitled page">{{this.title}}</span>
+                        </button>
+                        <div class="kc-card__tools">
+                          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this page"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                      </div>
+                      <div class="kc-card__body">
+                        <label>Page title <span class="kc-field-hint">leave blank to use the event title</span><input type="text" class="page-title kc-card__source" value="{{this.title}}"></label>
+                        <div class="kc-grid-2 kc-grid-2--wide-first">
+                          <label>Image <span class="kc-field-hint">blank uses the event art</span>
+                            <div class="kc-file-row">
+                              <div class="kc-thumb" style="background-image:url('{{this.art}}');"></div>
+                              <input type="text" class="page-art" value="{{this.art}}">
+                              <button type="button" class="kc-browse-btn" data-action="browsePageImage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                            </div>
+                          </label>
+                          <label>Colour
+                            <div class="kc-color-row">
+                              <input type="color" class="page-tint" value="{{#if this.tintColor}}{{this.tintColor}}{{else}}#1b2e1f{{/if}}">
+                              <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a colour from anywhere on screen" aria-label="Pick a colour from the screen"><i class="fa-solid fa-eye-dropper" aria-hidden="true"></i></button>
+                            </div>
+                          </label>
+                        </div>
+                        <label>Text<textarea class="page-body" rows="5">{{this.body}}</textarea></label>
+                      </div>
+                    </div>
                   {{/each}}
-                </select>
-              </label>
-              <label class="kc-inline-label">Kingdom turns to get it done
-                <input type="number" id="petition-turns" min="1" value="{{editingEvent.petition.turns}}">
-              </label>
-            </div>
-            <div class="effect-block" id="petition-success">
-                <span class="kc-block-label">If it gets done</span>
-                <div class="effect-list" data-effects="{{editingEvent.petitionSuccessJson}}"></div>
-                <button type="button" class="kc-mini-btn" data-action="addEffect">+ Add effect</button>
-                <p class="effect-readback"></p>
-              </div>
-            <div class="effect-block" id="petition-failure">
-                <span class="kc-block-label">If it doesn't, or you turn them down</span>
-                <div class="effect-list" data-effects="{{editingEvent.petitionFailureJson}}"></div>
-                <button type="button" class="kc-mini-btn" data-action="addEffect">+ Add effect</button>
-                <p class="effect-readback"></p>
-              </div>
-          </div>
-
-          <fieldset class="kc-event-conditions">
-            <legend>Random-pick conditions <span class="kc-field-hint">(matched against live kingdom state when the GM clicks "Pick Random" — leave all unchecked to make this event always eligible)</span></legend>
-            {{#each editingEvent.conditionChoices}}
-              <label class="kc-checkbox">
-                <input type="checkbox" class="event-condition-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
-                {{this.label}}
-              </label>
-            {{/each}}
-          </fieldset>
-
-          <fieldset class="kc-event-conditions">
-            <legend>Only when&hellip; <span class="kc-field-hint">(every line here has to be true for the event to come up at random)</span></legend>
-            <div class="condition-list" id="event-conditions-list" data-conditions="{{editingEvent.conditionsJson}}"></div>
-            <button type="button" class="kc-mini-btn" data-action="addCondition">+ Add a faction requirement</button>
-            <label>Only if the kingdom remembers <span class="kc-field-hint">(comma-separated)</span>
-              <input type="text" id="event-requires-memories" value="{{editingEvent.requiresMemoriesJoined}}" placeholder="felled the Old Mother Oak">
-            </label>
-            <label>Not if the kingdom remembers <span class="kc-field-hint">(comma-separated)</span>
-              <input type="text" id="event-forbids-memories" value="{{editingEvent.forbidsMemoriesJoined}}">
-            </label>
-            <label class="kc-checkbox">
-              <input type="checkbox" id="event-queue-only" {{#if editingEvent.queueOnly}}checked{{/if}}>
-              Never pick this at random <span class="kc-field-hint">(it only comes up through a choice, a petition or a faction's story)</span>
-            </label>
-          </fieldset>
-
-          <div class="kc-abilities" data-event-type-section="single,multiscreen" {{#if editingEvent.isQuestline}}hidden{{/if}}>
-            <div class="kc-abilities__header">
-              <span>Outcomes {{#if editingEvent.isMultiscreen}}<span class="kc-field-hint">(shown on the last page)</span>{{/if}}</span>
-              <button type="button" data-action="addOutcome">+ Add Outcome</button>
-            </div>
-            <div id="outcomes-list">
-              {{#each editingEvent.outcomes}}
-                <div class="outcome-row">
-                  <input type="text" class="outcome-label" placeholder="Label e.g. SUCCESS" value="{{this.label}}">
-                  <input type="text" class="outcome-text" placeholder="Effect text" value="{{this.text}}">
-                  <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
                 </div>
-              {{/each}}
-            </div>
-          </div>
+                <button type="button" class="kc-add-btn" data-action="addPage"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add page</button>
+              </div>
 
-          <div class="kc-form-actions">
-            <button type="button" class="kc-primary" data-action="saveEvent">Save Event</button>
-            <button type="button" data-action="cancelEvent">Cancel</button>
+              <div data-event-type-section="questline" {{#unless editingEvent.isQuestline}}hidden{{/unless}}>
+                <p class="kc-section__note">Each stage carries over to the next kingdom turn. On the event screen you can move forward a stage or step back one.</p>
+                {{#if editingEvent.questStageDisplay}}<p class="kc-section__note"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Your players are on stage {{editingEvent.questStageDisplay}} right now.</p>{{/if}}
+                <div id="stages-list" class="kc-cards">
+                  {{#each editingEvent.stages}}
+                    <div class="stage-row kc-card">
+                      <div class="kc-card__head">
+                        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+                          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+                          <span class="kc-card__num" aria-hidden="true"></span>
+                          <span class="kc-card__title" data-empty="Untitled stage">{{this.title}}</span>
+                        </button>
+                        <div class="kc-card__tools">
+                          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this stage"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                      </div>
+                      <div class="kc-card__body">
+                        <label>Stage title <span class="kc-field-hint">leave blank to use the event title</span><input type="text" class="stage-title kc-card__source" value="{{this.title}}"></label>
+                        <div class="kc-grid-2 kc-grid-2--wide-first">
+                          <label>Image <span class="kc-field-hint">blank uses the event art</span>
+                            <div class="kc-file-row">
+                              <div class="kc-thumb" style="background-image:url('{{this.art}}');"></div>
+                              <input type="text" class="stage-art" value="{{this.art}}">
+                              <button type="button" class="kc-browse-btn" data-action="browseStageImage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                            </div>
+                          </label>
+                          <label>Colour
+                            <div class="kc-color-row">
+                              <input type="color" class="stage-tint" value="{{#if this.tintColor}}{{this.tintColor}}{{else}}#1b2e1f{{/if}}">
+                              <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a colour from anywhere on screen" aria-label="Pick a colour from the screen"><i class="fa-solid fa-eye-dropper" aria-hidden="true"></i></button>
+                            </div>
+                          </label>
+                        </div>
+                        <label>Text<textarea class="stage-body" rows="5">{{this.body}}</textarea></label>
+                      </div>
+                    </div>
+                  {{/each}}
+                </div>
+                <button type="button" class="kc-add-btn" data-action="addStage"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add stage</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="event-people">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="kc-section__text"><span class="kc-section__title">Who's involved</span><span class="kc-section__desc">Their leaders appear on the event screen</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <fieldset class="kc-chips">
+                <legend class="kc-sr">Factions in this event</legend>
+                {{#each editingEvent.featuredChoices}}
+                  <label class="kc-chip">
+                    <input type="checkbox" class="event-featured-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+                    <span>{{this.name}}</span>
+                  </label>
+                {{/each}}
+              </fieldset>
+              {{#unless editingEvent.featuredChoices.length}}<p class="kc-hint">You haven't made any factions yet.</p>{{/unless}}
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="event-choices" open data-event-type-section="single,multiscreen,questline" {{#if editingEvent.isPetition}}hidden{{/if}}>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-signs-post"></i></span><span class="kc-section__text"><span class="kc-section__title">Choices</span><span class="kc-section__desc">Buttons the players pick from</span></span><span class="kc-count">{{editingEvent.choices.length}}</span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <p class="kc-section__note">They show on the last page or stage. The effects happen as soon as someone clicks.</p>
+              <div id="choices-list" class="kc-cards">
+                {{#each editingEvent.choices}}
+                  <div class="choice-row kc-card">
+                    <div class="kc-card__head">
+                      <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+                        <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+                        <span class="kc-card__num" aria-hidden="true"></span>
+                        <span class="kc-card__title" data-empty="New choice">{{this.label}}</span>
+                      </button>
+                      <div class="kc-card__tools">
+                        <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this choice"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                      </div>
+                    </div>
+                    <div class="kc-card__body">
+                      <label>Button text<input type="text" class="choice-label kc-card__source" placeholder="Spare the oak" value="{{this.label}}"></label>
+                      <label>Line under the button <span class="kc-field-hint">optional</span><input type="text" class="choice-text" value="{{this.text}}"></label>
+                      <div class="effect-block">
+                        <span class="kc-block-label">What happens</span>
+                        <div class="effect-list" data-effects="{{this.effectsJson}}"></div>
+                        <button type="button" class="kc-mini-btn" data-action="addEffect"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add effect</button>
+                        <p class="effect-readback"></p>
+                      </div>
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+              <button type="button" class="kc-add-btn" data-action="addChoice"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add choice</button>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="event-petition" open data-event-type-section="petition" {{#unless editingEvent.isPetition}}hidden{{/unless}}>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-hand"></i></span><span class="kc-section__text"><span class="kc-section__title">Petition</span><span class="kc-section__desc">Who's asking, the deadline, and what happens</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2">
+                <label>Who's asking
+                  <select id="petition-faction" data-value="{{editingEvent.petition.factionId}}">
+                    <option value="">Choose a faction</option>
+                    {{#each factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+                  </select>
+                </label>
+                <label>Kingdom turns to get it done
+                  <input type="number" id="petition-turns" min="1" value="{{editingEvent.petition.turns}}">
+                </label>
+              </div>
+              <div class="effect-block kc-effect-block--good" id="petition-success">
+                <span class="kc-block-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> If it gets done</span>
+                <div class="effect-list" data-effects="{{editingEvent.petitionSuccessJson}}"></div>
+                <button type="button" class="kc-mini-btn" data-action="addEffect"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add effect</button>
+                <p class="effect-readback"></p>
+              </div>
+              <div class="effect-block kc-effect-block--bad" id="petition-failure">
+                <span class="kc-block-label"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> If it doesn't, or you say no</span>
+                <div class="effect-list" data-effects="{{editingEvent.petitionFailureJson}}"></div>
+                <button type="button" class="kc-mini-btn" data-action="addEffect"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add effect</button>
+                <p class="effect-readback"></p>
+              </div>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="event-outcomes" data-event-type-section="single,multiscreen" {{#unless editingEvent.showsOutcomes}}hidden{{/unless}}>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-dice-d20"></i></span><span class="kc-section__text"><span class="kc-section__title">Outcome lines</span><span class="kc-section__desc">Text-only results, like SUCCESS or FAILURE</span></span><span class="kc-count">{{editingEvent.outcomes.length}}</span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <p class="kc-section__note">These are just text. Nothing changes automatically, so use Choices if you want effects to happen.</p>
+              <div id="outcomes-list" class="kc-outcomes">
+                {{#each editingEvent.outcomes}}
+                  <div class="outcome-row">
+                    <input type="text" class="outcome-label" placeholder="SUCCESS" value="{{this.label}}" aria-label="Outcome label">
+                    <input type="text" class="outcome-text" placeholder="+1 Settler happiness" value="{{this.text}}" aria-label="Outcome text">
+                    <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this outcome"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                  </div>
+                {{/each}}
+              </div>
+              <button type="button" class="kc-add-btn" data-action="addOutcome"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add outcome line</button>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="event-when">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-shuffle"></i></span><span class="kc-section__text"><span class="kc-section__title">When it can come up</span><span class="kc-section__desc">Rules for Pick Random</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <fieldset class="kc-event-conditions">
+                <legend>Good fit when&hellip;</legend>
+                <p class="kc-section__note">Pick Random prefers events that match any of these. Tick none and it can come up any time.</p>
+                <div class="kc-chips">
+                  {{#each editingEvent.conditionChoices}}
+                    <label class="kc-chip">
+                      <input type="checkbox" class="event-condition-checkbox" value="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+                      <span>{{this.label}}</span>
+                    </label>
+                  {{/each}}
+                </div>
+              </fieldset>
+
+              <fieldset class="kc-event-conditions">
+                <legend>Only if&hellip;</legend>
+                <p class="kc-section__note">Every line here has to be true, or Pick Random skips it.</p>
+                <div class="condition-list" id="event-conditions-list" data-conditions="{{editingEvent.conditionsJson}}"></div>
+                <button type="button" class="kc-mini-btn" data-action="addCondition"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add a faction mood check</button>
+              </fieldset>
+
+              <fieldset class="kc-event-conditions">
+                <legend>Kingdom History Choice</legend>
+                <label>Only if it includes <span class="kc-field-hint">separate with commas</span>
+                  <input type="text" id="event-requires-memories" value="{{editingEvent.requiresMemoriesJoined}}" placeholder="felled the Old Mother Oak">
+                </label>
+                <label>Not if it includes <span class="kc-field-hint">separate with commas</span>
+                  <input type="text" id="event-forbids-memories" value="{{editingEvent.forbidsMemoriesJoined}}">
+                </label>
+                {{#if memories.length}}
+                  <div class="kc-token-picker">
+                    <span class="kc-token-picker__label">Click to add to <em>Only if</em>:</span>
+                    {{#each memories}}<button type="button" class="kc-token" data-action="insertToken" data-target="event-requires-memories" data-text="{{this.label}}">{{this.label}}</button>{{/each}}
+                  </div>
+                {{/if}}
+              </fieldset>
+
+              <label class="kc-checkbox">
+                <input type="checkbox" id="event-queue-only" {{#if editingEvent.queueOnly}}checked{{/if}}>
+                <span>Never pick this at random <span class="kc-field-hint">It only turns up from a choice, a petition or a faction's story.</span></span>
+              </label>
+            </div>
+          </details>
+
+          <div class="kc-form-actions kc-savebar">
+            <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+            <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost" data-action="cancelEvent">Close</button>
+            <button type="button" class="kc-primary" data-action="saveEvent"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save event</button>
           </div>
         </div>
       {{else}}
-        <p class="kc-hint">Select an event to edit, or click "New Event".</p>
+        <div class="kc-blank">
+          <i class="fa-solid fa-scroll" aria-hidden="true"></i>
+          <h2>Events</h2>
+          <p>Things that happen to the kingdom each turn: one-off scenes, slideshows, quest lines and petitions.</p>
+          <p class="kc-hint">Pick one on the left, or start a new one.</p>
+          <button type="button" class="kc-primary" data-action="newEvent"><i class="fa-solid fa-plus" aria-hidden="true"></i> New event</button>
+        </div>
       {{/if}}
-    </div>
+    </section>
   </div>
 
-  <div class="kc-body" data-section-panel="buildings" {{#unless buildingsActive}}hidden{{/unless}}>
-    <div class="kc-list">
-      <button type="button" class="kc-new-btn" data-action="newBuilding">+ New Building</button>
-      {{#each buildings}}
-        <div class="kc-list-item">
-          <span class="kc-list-item__name">{{this.name}} <span class="kc-list-item__meta">({{this.category}}){{#if this.grantingNodeName}} &middot; &#128279; {{this.grantingNodeName}}{{/if}}</span></span>
-          <div class="kc-list-item__actions">
-            <button type="button" data-action="editBuilding" data-building-id="{{this.id}}">Edit</button>
-            <button type="button" class="kc-danger" data-action="deleteBuilding" data-building-id="{{this.id}}">Delete</button>
-          </div>
-        </div>
-      {{/each}}
-    </div>
+  {{!-- ================================================================ --}}
+  {{!-- BUILDINGS                                                          --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body" id="kc-panel-buildings" role="tabpanel" aria-labelledby="kc-tab-buildings" data-section-panel="buildings" {{#unless buildingsActive}}hidden{{/unless}}>
+    <aside class="kc-list" aria-label="Buildings">
+      <div class="kc-list__head">
+        <button type="button" class="kc-new-btn" data-action="newBuilding"><i class="fa-solid fa-plus" aria-hidden="true"></i> New building</button>
+        <label class="kc-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="kc-sr">Search buildings</span>
+          <input type="search" class="kc-search__input" data-filter="buildings" placeholder="Search buildings" autocomplete="off">
+        </label>
+      </div>
+      <ul class="kc-items" data-filter-list="buildings">
+        {{#each buildings}}
+          <li class="kc-item {{#if this.active}}is-active{{/if}}" data-search="{{this.search}}">
+            <button type="button" class="kc-item__main" data-action="editBuilding" data-building-id="{{this.id}}" {{#if this.active}}aria-current="true"{{/if}}>
+              <span class="kc-item__thumb kc-item__thumb--contain" style="background-image:url('{{this.tileImage}}');"></span>
+              <span class="kc-item__text">
+                <span class="kc-item__name">{{this.name}}</span>
+                <span class="kc-item__meta">
+                  <span>{{this.category}}</span>
+                  <span class="kc-pill" title="Cost">{{this.cost}} KW</span>
+                  {{#if this.grantingNodeName}}<span class="kc-pill" title="Unlocked by research"><i class="fa-solid fa-flask" aria-hidden="true"></i> {{this.grantingNodeName}}</span>{{/if}}
+                </span>
+              </span>
+            </button>
+            <div class="kc-item__tools">
+              <button type="button" class="kc-icon" data-action="duplicateBuilding" data-building-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
+              <button type="button" class="kc-icon kc-icon--danger" data-action="deleteBuilding" data-building-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="kc-empty" data-filter-empty="buildings" hidden>Nothing matches that search.</p>
+    </aside>
 
-    <div class="kc-editor">
+    <section class="kc-editor" aria-label="Building editor">
       {{#if editingBuilding}}
         <div class="kc-form" data-requires-faction-id="{{editingBuilding.requiresFactionId}}" data-invites-faction-id="{{editingBuilding.invitesFactionId}}">
-          <label>Name
-            <input type="text" id="building-name" value="{{editingBuilding.name}}" placeholder="Housing District">
-          </label>
-          <label>Category
-            <input type="text" id="building-category" value="{{editingBuilding.category}}" placeholder="General / Settlers / Woodsmen / Merchants / Tier 2">
-          </label>
-          <label>Traits <span class="kc-field-hint">(comma-separated)</span>
-            <input type="text" id="building-traits" value="{{editingBuilding.traitsJoined}}" placeholder="Housing, Settlers">
-          </label>
-
-          <label>Flags <span class="kc-field-hint">(comma-separated — marks non-trivial behavior for a future automation pass. Suggested: adjacency-bonus, adjacency-requirement, happiness-threshold, event-trait-trigger, escalating-cost, prerequisite-for-others, action-cost-modifier, sub-shops, consumes-action, storage, permanent-bonus, triggers-event)</span>
-            <input type="text" id="building-flags" value="{{editingBuilding.flagsJoined}}" placeholder="adjacency-bonus, happiness-threshold">
-          </label>
-
-          <div class="config-row">
-            <label class="kc-inline-label">Cost (KW)
-              <input type="number" id="building-cost" value="{{editingBuilding.cost}}">
-            </label>
-            <label class="kc-inline-label">Build time (turns)
-              <input type="number" id="building-time" value="{{editingBuilding.buildTime}}">
-            </label>
-            <label class="kc-inline-label">KW per turn once built
-              <input type="number" id="building-kw-per-turn" value="{{editingBuilding.kwPerTurn}}">
-            </label>
-            <label class="kc-inline-label">Extra KW per copy already built <span class="kc-field-hint">(0 = flat cost forever; e.g. 1 means the 2nd copy costs +1, the 3rd +2, etc.)</span>
-              <input type="number" id="building-escalation" value="{{editingBuilding.escalationPerCopy}}">
-            </label>
-          </div>
-
-          <label class="kc-checkbox">
-            <input type="checkbox" id="building-research-locked" {{#if editingBuilding.researchLocked}}checked{{/if}}>
-            Requires a research node to unlock <span class="kc-field-hint">(link it from that node's "Grants Building" field in the Research Tree)</span>
-          </label>
-
-          <div class="config-row">
-            <label class="kc-inline-label">Requires faction present
-              <select id="building-requires-faction" class="building-requires-faction">
-                <option value="">None</option>
-                {{#each factions}}
-                  <option value="{{this.id}}">{{this.name}}</option>
-                {{/each}}
-              </select>
-            </label>
-            <label class="kc-inline-label">Invites faction on build
-              <select id="building-invites-faction" class="building-invites-faction">
-                <option value="">None</option>
-                {{#each factions}}
-                  <option value="{{this.id}}">{{this.name}}</option>
-                {{/each}}
-              </select>
-            </label>
-          </div>
-
-          <label>Prerequisites <span class="kc-field-hint">(text shown to players; only the faction dropdown above is enforced by the macro)</span>
-            <input type="text" id="building-prereqs" value="{{editingBuilding.prerequisitesText}}">
-          </label>
-
-          <label>Tile image <span class="kc-field-hint">(path under modules/pf2e-revamped-kingdoms/images/, or a full URL)</span>
-            <div class="kc-file-row">
-              <div class="kc-thumb" style="background-image:url('{{editingBuilding.tileImage}}');"></div>
-              <input type="text" id="building-tile-image" value="{{editingBuilding.tileImage}}">
-              <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="building-tile-image">Browse</button>
+          <div class="kc-hero">
+            <div class="kc-hero__img kc-hero__img--contain" data-hero-img="#building-tile-image" style="background-image:url('{{editingBuilding.tileImage}}');"></div>
+            <div class="kc-hero__text">
+              <span class="kc-hero__kicker">{{#if editingBuilding.isNew}}New building{{else}}Editing building{{/if}}</span>
+              <h2 class="kc-hero__title" data-hero-title="#building-name" data-empty="Unnamed building">{{editingBuilding.name}}</h2>
             </div>
-          </label>
-
-          <div class="config-row" data-placement-mode="{{editingBuilding.placementMode}}">
-            <label class="kc-inline-label">Placement
-              <select id="building-placement-mode" class="building-placement-mode">
-                <option value="single">Single (one tile, full size)</option>
-                <option value="scatter">Scatter (3-5 small copies, random spots)</option>
-              </select>
-            </label>
-            <label class="kc-inline-label">X offset <span class="kc-field-hint">(fraction of tile size)</span>
-              <input type="number" step="0.05" id="building-offset-x" value="{{editingBuilding.offsetX}}">
-            </label>
-            <label class="kc-inline-label">Y offset <span class="kc-field-hint">(fraction of tile size)</span>
-              <input type="number" step="0.05" id="building-offset-y" value="{{editingBuilding.offsetY}}">
-            </label>
-            <label class="kc-inline-label">Scale <span class="kc-field-hint">(blank = module default)</span>
-              <input type="number" step="0.05" id="building-scale" value="{{editingBuilding.scale}}" placeholder="1.0">
-            </label>
           </div>
 
-          <label>Effect <span class="kc-field-hint">(HTML allowed)</span>
-            <textarea id="building-effect" rows="6">{{editingBuilding.effect}}</textarea>
-          </label>
+          <details class="kc-section" data-remember="building-basics" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-landmark"></i></span><span class="kc-section__text"><span class="kc-section__title">Basics</span><span class="kc-section__desc">Name, category, traits and what it does</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2 kc-grid-2--wide-first">
+                <label>Name<input type="text" id="building-name" value="{{editingBuilding.name}}" placeholder="Housing District"></label>
+                <label>Category<input type="text" id="building-category" value="{{editingBuilding.category}}" placeholder="General" list="kc-building-categories"></label>
+              </div>
+              <datalist id="kc-building-categories">{{#each buildingCategoryNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+              <label>Traits <span class="kc-field-hint">separate with commas</span>
+                <input type="text" id="building-traits" value="{{editingBuilding.traitsJoined}}" placeholder="Housing, Settlers">
+              </label>
+              <label>Effect <span class="kc-field-hint">basic HTML works</span>
+                <textarea id="building-effect" rows="6">{{editingBuilding.effect}}</textarea>
+              </label>
+            </div>
+          </details>
 
-          <div class="kc-form-actions">
-            <button type="button" class="kc-primary" data-action="saveBuilding">Save Building</button>
-            <button type="button" data-action="cancelBuilding">Cancel</button>
+          <details class="kc-section" data-remember="building-cost" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-coins"></i></span><span class="kc-section__text"><span class="kc-section__title">Cost &amp; income</span><span class="kc-section__desc">KW, build time and what it earns</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-4">
+                <label>Cost (KW)<input type="number" id="building-cost" value="{{editingBuilding.cost}}"></label>
+                <label>Build time (turns)<input type="number" id="building-time" value="{{editingBuilding.buildTime}}"></label>
+                <label>KW each turn once built<input type="number" id="building-kw-per-turn" value="{{editingBuilding.kwPerTurn}}"></label>
+                <label>Extra KW per copy<input type="number" id="building-escalation" value="{{editingBuilding.escalationPerCopy}}"></label>
+              </div>
+              <p class="kc-section__note">Extra KW per copy: 0 keeps the price flat. 1 makes the 2nd copy cost +1, the 3rd +2, and so on.</p>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="building-reqs">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></span><span class="kc-section__text"><span class="kc-section__title">Requirements</span><span class="kc-section__desc">Research, factions and prerequisites</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label class="kc-checkbox">
+                <input type="checkbox" id="building-research-locked" {{#if editingBuilding.researchLocked}}checked{{/if}}>
+                <span>Locked behind research <span class="kc-field-hint">Unlock it from a Research Tree node's "Grants Building" field.</span></span>
+              </label>
+              <div class="kc-grid-2">
+                <label>Needs this faction in the kingdom
+                  <select id="building-requires-faction" class="building-requires-faction">
+                    <option value="">None</option>
+                    {{#each factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+                  </select>
+                </label>
+                <label>Brings this faction in when built
+                  <select id="building-invites-faction" class="building-invites-faction">
+                    <option value="">None</option>
+                    {{#each factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+                  </select>
+                </label>
+              </div>
+              <label>Prerequisites <span class="kc-field-hint">shown to players. Only the faction setting above is enforced.</span>
+                <input type="text" id="building-prereqs" value="{{editingBuilding.prerequisitesText}}">
+              </label>
+              <label>Flags <span class="kc-field-hint">notes for automation later, separate with commas</span>
+                <input type="text" id="building-flags" value="{{editingBuilding.flagsJoined}}" placeholder="adjacency-bonus, happiness-threshold">
+              </label>
+              <div class="kc-token-picker">
+                <span class="kc-token-picker__label">Click to add:</span>
+                {{#each flagSuggestions}}<button type="button" class="kc-token" data-action="insertToken" data-target="building-flags" data-text="{{this}}">{{this}}</button>{{/each}}
+              </div>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="building-tile">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-map-location-dot"></i></span><span class="kc-section__text"><span class="kc-section__title">On the map</span><span class="kc-section__desc">Tile image, placement and size</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label>Tile image
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{editingBuilding.tileImage}}');"></div>
+                  <input type="text" id="building-tile-image" value="{{editingBuilding.tileImage}}">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="building-tile-image"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                </div>
+              </label>
+              <div class="kc-grid-4" data-placement-mode="{{editingBuilding.placementMode}}">
+                <label>Placement
+                  <select id="building-placement-mode" class="building-placement-mode">
+                    <option value="single">One full-size tile</option>
+                    <option value="scatter">3 to 5 small copies, scattered</option>
+                  </select>
+                </label>
+                <label>X offset<input type="number" step="0.05" id="building-offset-x" value="{{editingBuilding.offsetX}}"></label>
+                <label>Y offset<input type="number" step="0.05" id="building-offset-y" value="{{editingBuilding.offsetY}}"></label>
+                <label>Scale<input type="number" step="0.05" id="building-scale" value="{{editingBuilding.scale}}" placeholder="default"></label>
+              </div>
+              <p class="kc-section__note">Offsets are a fraction of the tile size. Leave scale blank to use the module setting.</p>
+            </div>
+          </details>
+
+          <div class="kc-form-actions kc-savebar">
+            <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+            <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost" data-action="cancelBuilding">Close</button>
+            <button type="button" class="kc-primary" data-action="saveBuilding"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save building</button>
           </div>
         </div>
       {{else}}
-        <p class="kc-hint">Select a building to edit, or click "New Building".</p>
+        <div class="kc-blank">
+          <i class="fa-solid fa-landmark" aria-hidden="true"></i>
+          <h2>Buildings</h2>
+          <p>Districts the kingdom can build on the hex map.</p>
+          <p class="kc-hint">Pick one on the left, or start a new one.</p>
+          <button type="button" class="kc-primary" data-action="newBuilding"><i class="fa-solid fa-plus" aria-hidden="true"></i> New building</button>
+        </div>
       {{/if}}
-    </div>
+    </section>
   </div>
 
-  <div class="kc-body" data-section-panel="transformations" {{#unless transformationsActive}}hidden{{/unless}}>
-    <div class="kc-list">
-      <button type="button" class="kc-new-btn" data-action="newTransformation">+ New Transformation</button>
-      <p class="kc-hint">Lets a placed district be converted in place into a different building — pick which from/to buildings apply. Gate it behind research the same way a locked building is, via that node's "Grants Transformation" field.</p>
-      {{#each transformations}}
-        <div class="kc-list-item">
-          <span class="kc-list-item__name">{{this.name}} <span class="kc-list-item__meta">({{this.fromBuildingName}} &rarr; {{this.toBuildingName}})</span></span>
-          <div class="kc-list-item__actions">
-            <button type="button" data-action="editTransformation" data-transformation-id="{{this.id}}">Edit</button>
-            <button type="button" class="kc-danger" data-action="deleteTransformation" data-transformation-id="{{this.id}}">Delete</button>
-          </div>
-        </div>
-      {{/each}}
-    </div>
+  {{!-- ================================================================ --}}
+  {{!-- TRANSFORMATIONS                                                    --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body" id="kc-panel-transformations" role="tabpanel" aria-labelledby="kc-tab-transformations" data-section-panel="transformations" {{#unless transformationsActive}}hidden{{/unless}}>
+    <aside class="kc-list" aria-label="Transformations">
+      <div class="kc-list__head">
+        <button type="button" class="kc-new-btn" data-action="newTransformation"><i class="fa-solid fa-plus" aria-hidden="true"></i> New transformation</button>
+        <label class="kc-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="kc-sr">Search transformations</span>
+          <input type="search" class="kc-search__input" data-filter="transformations" placeholder="Search transformations" autocomplete="off">
+        </label>
+      </div>
+      <ul class="kc-items" data-filter-list="transformations">
+        {{#each transformations}}
+          <li class="kc-item {{#if this.active}}is-active{{/if}}" data-search="{{this.search}}">
+            <button type="button" class="kc-item__main" data-action="editTransformation" data-transformation-id="{{this.id}}" {{#if this.active}}aria-current="true"{{/if}}>
+              <span class="kc-item__thumb kc-item__thumb--contain" style="background-image:url('{{this.thumb}}');"></span>
+              <span class="kc-item__text">
+                <span class="kc-item__name">{{this.name}}</span>
+                <span class="kc-item__meta">{{this.fromBuildingName}} <i class="fa-solid fa-arrow-right" aria-label="becomes"></i> {{this.toBuildingName}}</span>
+              </span>
+            </button>
+            <div class="kc-item__tools">
+              <button type="button" class="kc-icon kc-icon--danger" data-action="deleteTransformation" data-transformation-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="kc-empty" data-filter-empty="transformations" hidden>Nothing matches that search.</p>
+    </aside>
 
-    <div class="kc-editor">
+    <section class="kc-editor" aria-label="Transformation editor">
       {{#if editingTransformation}}
         <div class="kc-form">
-          <label>Name <span class="kc-field-hint">(the transformed district's display name)</span>
-            <input type="text" id="transformation-name" value="{{editingTransformation.name}}" placeholder="Arcane Academy">
-          </label>
-
-          <div class="config-row">
-            <label class="kc-inline-label">From building <span class="kc-field-hint">(what it can be applied to)</span>
-              <select id="transformation-from-building">
-                {{#each editingTransformation.buildingChoicesFrom}}
-                  <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
-                {{/each}}
-              </select>
-            </label>
-            <label class="kc-inline-label">To building <span class="kc-field-hint">(what it becomes)</span>
-              <select id="transformation-to-building">
-                {{#each editingTransformation.buildingChoicesTo}}
-                  <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
-                {{/each}}
-              </select>
-            </label>
-          </div>
-
-          <label>Icon <span class="kc-field-hint">(optional — leave blank to inherit the From building's own tile image in pickers)</span>
-            <div class="kc-file-row">
-              <div class="kc-thumb" style="background-image:url('{{#if editingTransformation.icon}}{{editingTransformation.icon}}{{else}}{{editingTransformation.fromBuildingIcon}}{{/if}}');"></div>
-              <input type="text" id="transformation-icon" value="{{editingTransformation.icon}}" placeholder="{{editingTransformation.fromBuildingIcon}}">
-              <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="transformation-icon">Browse</button>
+          <div class="kc-hero">
+            <div class="kc-hero__img kc-hero__img--contain" style="background-image:url('{{#if editingTransformation.icon}}{{editingTransformation.icon}}{{else}}{{editingTransformation.fromBuildingIcon}}{{/if}}');" data-hero-img="#transformation-icon"></div>
+            <div class="kc-hero__text">
+              <span class="kc-hero__kicker">{{#if editingTransformation.isNew}}New transformation{{else}}Editing transformation{{/if}}</span>
+              <h2 class="kc-hero__title" data-hero-title="#transformation-name" data-empty="Unnamed transformation">{{editingTransformation.name}}</h2>
             </div>
-          </label>
-
-          <div class="config-row">
-            <label class="kc-inline-label">Cost (KW) <span class="kc-field-hint">(separate from either building's own cost)</span>
-              <input type="number" id="transformation-kw-cost" value="{{editingTransformation.kwCost}}">
-            </label>
-            <label class="kc-inline-label">Turn timeout <span class="kc-field-hint">(kingdom turns to complete, like building a district)</span>
-              <input type="number" id="transformation-turn-timeout" value="{{editingTransformation.turnTimeout}}">
-            </label>
           </div>
 
-          <label class="kc-checkbox">
-            <input type="checkbox" id="transformation-research-locked" {{#if editingTransformation.researchLocked}}checked{{/if}}>
-            Requires a research node to unlock <span class="kc-field-hint">(link it from that node's "Grants Transformation" field in the Research Tree)</span>
-          </label>
+          <details class="kc-section" data-remember="transformation-basics" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span><span class="kc-section__text"><span class="kc-section__title">What changes</span><span class="kc-section__desc">A built district rebuilt in place as something else</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label>Name <span class="kc-field-hint">what the new district is called</span>
+                <input type="text" id="transformation-name" value="{{editingTransformation.name}}" placeholder="Arcane Academy">
+              </label>
+              <div class="kc-grid-2 kc-from-to">
+                <label>From
+                  <select id="transformation-from-building">
+                    {{#each editingTransformation.buildingChoicesFrom}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+                  </select>
+                </label>
+                <label>Becomes
+                  <select id="transformation-to-building">
+                    {{#each editingTransformation.buildingChoicesTo}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+                  </select>
+                </label>
+              </div>
+              <label>Icon <span class="kc-field-hint">leave blank to use the From building's tile</span>
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{#if editingTransformation.icon}}{{editingTransformation.icon}}{{else}}{{editingTransformation.fromBuildingIcon}}{{/if}}');"></div>
+                  <input type="text" id="transformation-icon" value="{{editingTransformation.icon}}" placeholder="{{editingTransformation.fromBuildingIcon}}">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="transformation-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                </div>
+              </label>
+              <div class="kc-grid-2">
+                <label>Cost (KW) <span class="kc-field-hint">on top of either building's own cost</span><input type="number" id="transformation-kw-cost" value="{{editingTransformation.kwCost}}"></label>
+                <label>Turns to finish<input type="number" id="transformation-turn-timeout" value="{{editingTransformation.turnTimeout}}"></label>
+              </div>
+              <label class="kc-checkbox">
+                <input type="checkbox" id="transformation-research-locked" {{#if editingTransformation.researchLocked}}checked{{/if}}>
+                <span>Locked behind research <span class="kc-field-hint">Unlock it from a Research Tree node's "Grants Transformation" field.</span></span>
+              </label>
+            </div>
+          </details>
 
-          <div class="kc-form-actions">
-            <button type="button" class="kc-primary" data-action="saveTransformation">Save Transformation</button>
-            <button type="button" data-action="cancelTransformation">Cancel</button>
+          <div class="kc-form-actions kc-savebar">
+            <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+            <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost" data-action="cancelTransformation">Close</button>
+            <button type="button" class="kc-primary" data-action="saveTransformation"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save transformation</button>
           </div>
         </div>
       {{else}}
-        <p class="kc-hint">Select a transformation to edit, or click "New Transformation".</p>
+        <div class="kc-blank">
+          <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+          <h2>Transformations</h2>
+          <p>Let a district already on the map be rebuilt as a different building, without moving it.</p>
+          <p class="kc-hint">Pick one on the left, or start a new one.</p>
+          <button type="button" class="kc-primary" data-action="newTransformation"><i class="fa-solid fa-plus" aria-hidden="true"></i> New transformation</button>
+        </div>
       {{/if}}
-    </div>
+    </section>
   </div>
 
-  <div class="kc-body" data-section-panel="factions" {{#unless factionsActive}}hidden{{/unless}}>
-    <div class="kc-list">
-      <button type="button" class="kc-new-btn" data-action="newFaction">+ New Faction</button>
-      {{#each factions}}
-        <div class="kc-list-item">
-          <span class="kc-list-item__name">{{this.name}} <span class="kc-list-item__meta">({{#if this.present}}present{{else}}not present{{/if}})</span></span>
-          <div class="kc-list-item__actions">
-            <button type="button" data-action="editFaction" data-faction-id="{{this.id}}">Edit</button>
-            <button type="button" class="kc-danger" data-action="deleteFaction" data-faction-id="{{this.id}}">Delete</button>
-          </div>
-        </div>
-      {{/each}}
-    </div>
+  {{!-- ================================================================ --}}
+  {{!-- FACTIONS                                                           --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body" id="kc-panel-factions" role="tabpanel" aria-labelledby="kc-tab-factions" data-section-panel="factions" {{#unless factionsActive}}hidden{{/unless}}>
+    <aside class="kc-list" aria-label="Factions">
+      <div class="kc-list__head">
+        <button type="button" class="kc-new-btn" data-action="newFaction"><i class="fa-solid fa-plus" aria-hidden="true"></i> New faction</button>
+        <label class="kc-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="kc-sr">Search factions</span>
+          <input type="search" class="kc-search__input" data-filter="factions" placeholder="Search factions" autocomplete="off">
+        </label>
+      </div>
+      <ul class="kc-items" data-filter-list="factions">
+        {{#each factions}}
+          <li class="kc-item {{#if this.active}}is-active{{/if}}" data-search="{{this.search}}">
+            <button type="button" class="kc-item__main" data-action="editFaction" data-faction-id="{{this.id}}" {{#if this.active}}aria-current="true"{{/if}}>
+              <span class="kc-item__thumb" style="background-image:url('{{this.portrait}}');"></span>
+              <span class="kc-item__text">
+                <span class="kc-item__name">{{this.name}}</span>
+                <span class="kc-item__meta">
+                  <span class="kc-dot {{#if this.present}}kc-dot--on{{/if}}" aria-hidden="true"></span>{{#if this.present}}In the kingdom{{else}}Not here yet{{/if}}
+                  <span class="kc-pill">{{this.tierShort}}</span>
+                </span>
+              </span>
+            </button>
+            <div class="kc-item__tools">
+              <button type="button" class="kc-icon" data-action="duplicateFaction" data-faction-id="{{this.id}}" title="Duplicate" aria-label="Duplicate {{this.name}}"><i class="fa-solid fa-clone" aria-hidden="true"></i></button>
+              <button type="button" class="kc-icon kc-icon--danger" data-action="deleteFaction" data-faction-id="{{this.id}}" title="Delete" aria-label="Delete {{this.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="kc-empty" data-filter-empty="factions" hidden>Nothing matches that search.</p>
+    </aside>
 
-    <div class="kc-editor">
+    <section class="kc-editor" aria-label="Faction editor">
       {{#if editingFaction}}
         <div class="kc-form">
-          <label>Name
-            <input type="text" id="faction-name" value="{{editingFaction.name}}" placeholder="The Settlers">
-          </label>
-          <label>Portrait
-            <div class="kc-file-row">
-              <div class="kc-thumb" style="background-image:url('{{editingFaction.portrait}}');"></div>
-              <input type="text" id="faction-portrait" value="{{editingFaction.portrait}}" placeholder="modules/pf2e-revamped-kingdoms/images/example.jpg or a full https:// URL">
-              <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="faction-portrait">Browse</button>
+          <div class="kc-hero">
+            <div class="kc-hero__img" data-hero-img="#faction-portrait" style="background-image:url('{{editingFaction.portrait}}');"></div>
+            <div class="kc-hero__text">
+              <span class="kc-hero__kicker">{{#if editingFaction.isNew}}New faction{{else}}Editing faction{{/if}}</span>
+              <h2 class="kc-hero__title" data-hero-title="#faction-name" data-empty="Unnamed faction">{{editingFaction.name}}</h2>
             </div>
-          </label>
-          <label class="kc-checkbox">
-            <input type="checkbox" id="faction-present" {{#if editingFaction.present}}checked{{/if}}>
-            Present in the kingdom <span class="kc-field-hint">(for a patron: in contact with you)</span>
-          </label>
-          <label>Kind of faction
-            <select id="faction-tier" data-value="{{editingFaction.tier}}">
-              {{#each tierChoices}}
-                <option value="{{this.id}}">{{this.label}}</option>
-              {{/each}}
-            </select>
-          </label>
+          </div>
 
-          <fieldset class="kc-event-conditions">
-            <legend>Leader</legend>
-            <div class="config-row">
-              <label class="kc-inline-label">Name
-                <input type="text" id="faction-leader-name" value="{{editingFaction.leaderName}}" placeholder="Hesta Barkwright">
-              </label>
-              <label class="kc-inline-label">Title
-                <input type="text" id="faction-leader-title" value="{{editingFaction.leaderTitle}}" placeholder="Warden of the Lodges">
-              </label>
-            </div>
-            <label>Portrait <span class="kc-field-hint">(leave empty to use the faction's own)</span>
-              <div class="kc-file-row">
-                <div class="kc-thumb" style="background-image:url('{{editingFaction.leaderPortrait}}');"></div>
-                <input type="text" id="faction-leader-portrait" value="{{editingFaction.leaderPortrait}}">
-                <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="faction-leader-portrait">Browse</button>
+          <details class="kc-section" data-remember="faction-basics" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-flag"></i></span><span class="kc-section__text"><span class="kc-section__title">Basics</span><span class="kc-section__desc">Name, portrait and what kind of faction</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2 kc-grid-2--wide-first">
+                <label>Name<input type="text" id="faction-name" value="{{editingFaction.name}}" placeholder="The Settlers"></label>
+                <label>Kind of faction
+                  <select id="faction-tier" data-value="{{editingFaction.tier}}">
+                    {{#each tierChoices}}<option value="{{this.id}}">{{this.label}}</option>{{/each}}
+                  </select>
+                </label>
               </div>
-            </label>
-            <label>Something they'd say
-              <input type="text" id="faction-leader-quote" value="{{editingFaction.leaderQuote}}">
-            </label>
-          </fieldset>
-
-          <label>What they want
-            <input type="text" id="faction-agenda" value="{{editingFaction.agenda}}" placeholder="The forest stays standing.">
-          </label>
-          <label>At odds with
-            <select id="faction-rival" data-value="{{editingFaction.rivalId}}">
-              <option value="">Nobody in particular</option>
-              {{#each editingFaction.rivalChoices}}
-                <option value="{{this.id}}">{{this.name}}</option>
-              {{/each}}
-            </select>
-          </label>
-
-          <fieldset class="kc-event-conditions kc-ladder">
-            <legend>What happens at each step <span class="kc-field-hint">(they add up: at -2 the -1 line applies too. Leave a step empty if nothing happens.)</span></legend>
-            {{#each editingFaction.ladderInputs}}
-              <label class="kc-ladder__row" data-step="{{this.step}}">
-                <b>{{this.label}}</b>
-                <input type="text" class="ladder-input" data-step="{{this.step}}" value="{{this.text}}">
-              </label>
-            {{/each}}
-          </fieldset>
-
-          <fieldset class="kc-event-conditions" data-tier-not="patron">
-            <legend>Favour <span class="kc-field-hint">(an action they lend you while they're at +1 or better. Leave the name empty for none.)</span></legend>
-            <div class="config-row">
-              <label class="kc-inline-label">Name
-                <input type="text" id="faction-favour-title" value="{{editingFaction.favourTitle}}" placeholder="Hunting Party">
-              </label>
-              <label class="kc-inline-label">Actions it takes
-                <input type="text" id="faction-favour-costs" value="{{editingFaction.favourCostsJoined}}" placeholder="1">
-              </label>
-            </div>
-            <label>What it does <span class="kc-field-hint">(HTML allowed)</span>
-              <textarea id="faction-favour-desc" rows="3">{{editingFaction.favourDescription}}</textarea>
-            </label>
-          </fieldset>
-
-          <fieldset class="kc-event-conditions" data-tier-only="patron">
-            <legend>Trade agreement</legend>
-            <div class="config-row">
-              <label class="kc-inline-label">KW each kingdom turn
-                <input type="number" id="faction-trade-kw" value="{{editingFaction.tradeKw}}">
+              <label>Portrait
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{editingFaction.portrait}}');"></div>
+                  <input type="text" id="faction-portrait" value="{{editingFaction.portrait}}" placeholder="Pick an image, or paste a path or https:// link">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="faction-portrait"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                </div>
               </label>
               <label class="kc-checkbox">
-                <input type="checkbox" id="faction-trade-active" {{#if editingFaction.tradeActive}}checked{{/if}}>
-                In place now
+                <input type="checkbox" id="faction-present" {{#if editingFaction.present}}checked{{/if}}>
+                <span>In the kingdom <span class="kc-field-hint">for a patron, this means you're in contact</span></span>
               </label>
+              <p class="kc-section__note">Happiness is changed from the reputation panel in the main Kingdom window.</p>
             </div>
-          </fieldset>
+          </details>
 
-          <fieldset class="kc-event-conditions">
-            <legend>Their story <span class="kc-field-hint">(lined up in the event picker the first time they reach the top or bottom of their track)</span></legend>
-            <div class="config-row">
-              <label class="kc-inline-label">At the top
-                <select id="faction-story-high" data-value="{{editingFaction.storyHighEventId}}">
-                  <option value="">None</option>
-                  {{#each eventOptions}}
-                    <option value="{{this.id}}">{{this.title}}</option>
-                  {{/each}}
+          <details class="kc-section" data-remember="faction-leader">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-user-tie"></i></span><span class="kc-section__text"><span class="kc-section__title">Leader</span><span class="kc-section__desc">Who speaks for them in events</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2">
+                <label>Name<input type="text" id="faction-leader-name" value="{{editingFaction.leaderName}}" placeholder="Hesta Barkwright"></label>
+                <label>Title<input type="text" id="faction-leader-title" value="{{editingFaction.leaderTitle}}" placeholder="Warden of the Lodges"></label>
+              </div>
+              <label>Portrait <span class="kc-field-hint">blank uses the faction's portrait</span>
+                <div class="kc-file-row">
+                  <div class="kc-thumb" style="background-image:url('{{editingFaction.leaderPortrait}}');"></div>
+                  <input type="text" id="faction-leader-portrait" value="{{editingFaction.leaderPortrait}}">
+                  <button type="button" class="kc-browse-btn" data-action="browseImage" data-target="faction-leader-portrait"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+                </div>
+              </label>
+              <label>Something they'd say<input type="text" id="faction-leader-quote" value="{{editingFaction.leaderQuote}}"></label>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="faction-goals">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span><span class="kc-section__text"><span class="kc-section__title">Goals &amp; rivals</span><span class="kc-section__desc">What they want and who they clash with</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <label>What they want<input type="text" id="faction-agenda" value="{{editingFaction.agenda}}" placeholder="The forest stays standing."></label>
+              <label>At odds with
+                <select id="faction-rival" data-value="{{editingFaction.rivalId}}">
+                  <option value="">Nobody in particular</option>
+                  {{#each editingFaction.rivalChoices}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
                 </select>
               </label>
-              <label class="kc-inline-label">At the bottom
-                <select id="faction-story-low" data-value="{{editingFaction.storyLowEventId}}">
-                  <option value="">None</option>
-                  {{#each eventOptions}}
-                    <option value="{{this.id}}">{{this.title}}</option>
-                  {{/each}}
-                </select>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="faction-ladder" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-stairs"></i></span><span class="kc-section__text"><span class="kc-section__title">Mood ladder</span><span class="kc-section__desc">What happens at each happiness step</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body kc-ladder">
+              <p class="kc-section__note">Steps stack: at -2, the -1 line applies as well. Leave a step blank if nothing happens.</p>
+              {{#each editingFaction.ladderInputs}}
+                <label class="kc-ladder__row kc-ladder__row--{{#if this.positive}}up{{else}}down{{/if}}" data-step="{{this.step}}">
+                  <b>{{this.label}}</b>
+                  <input type="text" class="ladder-input" data-step="{{this.step}}" value="{{this.text}}" aria-label="At {{this.label}}">
+                </label>
+              {{/each}}
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="faction-favour" data-tier-not="patron">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-handshake-angle"></i></span><span class="kc-section__text"><span class="kc-section__title">Favour</span><span class="kc-section__desc">An action they lend you at +1 or better</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2 kc-grid-2--wide-first">
+                <label>Name <span class="kc-field-hint">blank means no favour</span><input type="text" id="faction-favour-title" value="{{editingFaction.favourTitle}}" placeholder="Hunting Party"></label>
+                <label>Actions<input type="text" id="faction-favour-costs" value="{{editingFaction.favourCostsJoined}}" placeholder="1"></label>
+              </div>
+              <label>What it does <span class="kc-field-hint">basic HTML works</span>
+                <textarea id="faction-favour-desc" rows="3">{{editingFaction.favourDescription}}</textarea>
               </label>
             </div>
-          </fieldset>
+          </details>
 
-          <div class="kc-form-actions">
-            <button type="button" class="kc-primary" data-action="saveFaction">Save Faction</button>
-            <button type="button" data-action="cancelFaction">Cancel</button>
+          <details class="kc-section" data-remember="faction-trade" data-tier-only="patron" open>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span><span class="kc-section__text"><span class="kc-section__title">Trade agreement</span><span class="kc-section__desc">KW they pay you every turn</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <div class="kc-grid-2">
+                <label>KW each kingdom turn<input type="number" id="faction-trade-kw" value="{{editingFaction.tradeKw}}"></label>
+                <label class="kc-checkbox kc-checkbox--inline">
+                  <input type="checkbox" id="faction-trade-active" {{#if editingFaction.tradeActive}}checked{{/if}}>
+                  Agreement is in place now
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <details class="kc-section" data-remember="faction-story">
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-book"></i></span><span class="kc-section__text"><span class="kc-section__title">Their story</span><span class="kc-section__desc">Events that come up at the top or bottom of their track</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <div class="kc-section__body">
+              <p class="kc-section__note">The first time they hit the top or bottom, this event is put at the front of the event picker.</p>
+              <div class="kc-grid-2">
+                <label><span><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> At the top</span>
+                  <select id="faction-story-high" data-value="{{editingFaction.storyHighEventId}}">
+                    <option value="">None</option>
+                    {{#each eventOptions}}<option value="{{this.id}}">{{this.title}}</option>{{/each}}
+                  </select>
+                </label>
+                <label><span><i class="fa-solid fa-arrow-trend-down" aria-hidden="true"></i> At the bottom</span>
+                  <select id="faction-story-low" data-value="{{editingFaction.storyLowEventId}}">
+                    <option value="">None</option>
+                    {{#each eventOptions}}<option value="{{this.id}}">{{this.title}}</option>{{/each}}
+                  </select>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="kc-form-actions kc-savebar">
+            <span class="kc-savebar__status" aria-live="polite">No changes yet</span>
+            <span class="kc-savebar__keys">Ctrl+S saves</span>
+            <button type="button" class="kc-ghost" data-action="cancelFaction">Close</button>
+            <button type="button" class="kc-primary" data-action="saveFaction"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save faction</button>
           </div>
         </div>
       {{else}}
-        <p class="kc-hint">Select a faction to edit, or click "New Faction". Happiness itself is adjusted from the main Kingdom window's reputation panel, not here.</p>
+        <div class="kc-blank">
+          <i class="fa-solid fa-flag" aria-hidden="true"></i>
+          <h2>Factions</h2>
+          <p>The groups in and around your kingdom, their leaders, and how they react as their mood changes.</p>
+          <p class="kc-hint">Pick one on the left, or start a new one.</p>
+          <button type="button" class="kc-primary" data-action="newFaction"><i class="fa-solid fa-plus" aria-hidden="true"></i> New faction</button>
+        </div>
       {{/if}}
+    </section>
+  </div>
+
+  {{!-- ================================================================ --}}
+  {{!-- GM TOOLS                                                           --}}
+  {{!-- ================================================================ --}}
+  <div class="kc-body kc-body--tools" id="kc-panel-tools" role="tabpanel" aria-labelledby="kc-tab-tools" data-section-panel="tools" {{#unless toolsActive}}hidden{{/unless}}>
+    <div class="kc-tools">
+      <section class="kc-toolcard">
+        <h3><i class="fa-solid fa-chess-board" aria-hidden="true"></i> Do it for the players</h3>
+        <p class="kc-toolcard__desc">Kingdom actions you can take straight from here.</p>
+        <div class="kc-toolgrid">
+          <button type="button" class="kc-toolbtn" data-action="gmClaimHex"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Claim a hex</button>
+          <button type="button" class="kc-toolbtn" data-action="gmBuildDistrict"><i class="fa-solid fa-trowel-bricks" aria-hidden="true"></i> Build a district</button>
+          <button type="button" class="kc-toolbtn" data-action="gmExpediteLabour"><i class="fa-solid fa-person-digging" aria-hidden="true"></i> Speed up a district</button>
+          <button type="button" class="kc-toolbtn" data-action="gmUpgradeBuilding"><i class="fa-solid fa-angles-up" aria-hidden="true"></i> Upgrade a district</button>
+          <button type="button" class="kc-toolbtn" data-action="gmMoveDistrict"><i class="fa-solid fa-right-left" aria-hidden="true"></i> Swap two districts</button>
+          <button type="button" class="kc-toolbtn" data-action="gmLevelUpStore"><i class="fa-solid fa-store" aria-hidden="true"></i> Level up a store</button>
+          <button type="button" class="kc-toolbtn" data-action="gmMarkReconnoitered"><i class="fa-solid fa-binoculars" aria-hidden="true"></i> Mark a hex scouted</button>
+          <button type="button" class="kc-toolbtn" data-action="gmManageBankStorage" title="Put KW into, or take it out of, a Bank or any building with storage. Doesn't use up a kingdom action."><i class="fa-solid fa-vault" aria-hidden="true"></i> Bank storage</button>
+        </div>
+        <label class="kc-switch">
+          <input type="checkbox" role="switch" data-action="toggleIgnoreKwCosts" {{#if ignoreGmKwCosts}}checked{{/if}}>
+          <span class="kc-switch__track" aria-hidden="true"></span>
+          Don't charge KW for these
+        </label>
+        <div class="kc-toolgrid kc-toolgrid--danger">
+          <button type="button" class="kc-toolbtn kc-danger" data-action="gmDestroyDistrict"><i class="fa-solid fa-house-crack" aria-hidden="true"></i> Destroy a district</button>
+          <button type="button" class="kc-toolbtn kc-danger" data-action="gmUnclaimHex"><i class="fa-solid fa-flag" aria-hidden="true"></i> Unclaim a hex</button>
+        </div>
+      </section>
+
+      <section class="kc-toolcard">
+        <h3><i class="fa-solid fa-broom" aria-hidden="true"></i> Tidy the map</h3>
+        <p class="kc-toolcard__desc">Fixes for the current scene when tiles or drawings get out of step.</p>
+        <div class="kc-toolgrid">
+          <button type="button" class="kc-toolbtn" data-action="gmUnlockTiles" title="Unlocks every tile on this scene so you can select and delete a stray one."><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Unlock all tiles</button>
+          <button type="button" class="kc-toolbtn" data-action="gmRecenterTiles" title="Repositions every placed district and refreshes its image. Run this after changing a building's art."><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Refresh district tiles</button>
+          <button type="button" class="kc-toolbtn kc-danger" data-action="gmClearHexOverlays" title="Removes every hex border and fill this module has drawn on this scene."><i class="fa-solid fa-eraser" aria-hidden="true"></i> Clear hex overlays</button>
+          <button type="button" class="kc-toolbtn kc-danger" data-action="gmClearReconMarkers" title="Removes the scouted markers. The scouted hexes themselves are kept."><i class="fa-solid fa-eraser" aria-hidden="true"></i> Clear scouted markers</button>
+        </div>
+      </section>
+
+      <section class="kc-toolcard">
+        <h3><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Backups &amp; content</h3>
+        <p class="kc-toolcard__desc">Save a copy of the whole kingdom, or bring one back.</p>
+        <div class="kc-toolgrid">
+          <button type="button" class="kc-toolbtn" data-action="exportBackup"><i class="fa-solid fa-download" aria-hidden="true"></i> Download a backup</button>
+          <button type="button" class="kc-toolbtn" data-action="importBackup"><i class="fa-solid fa-upload" aria-hidden="true"></i> Restore a backup</button>
+          <button type="button" class="kc-toolbtn" data-action="addFactionPack" title="Leaders, rivals, ladders and favours for your factions, plus Oleg, the Sootscales, Restov and some events. Only fills in empty fields."><i class="fa-solid fa-box-open" aria-hidden="true"></i> Add the Faction Pack</button>
+        </div>
+      </section>
+
+      <details class="kc-toolcard kc-danger-zone" data-remember="tools-reset">
+        <summary><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Reset to the module's defaults <i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+        <p class="kc-toolcard__desc">Only needed if an update added something your saved data doesn't have. Each one replaces your own edits in that list.</p>
+        <div class="kc-toolgrid">
+          <button type="button" class="kc-toolbtn kc-danger" data-action="resetDomains"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset domains</button>
+          <button type="button" class="kc-toolbtn kc-danger" data-action="resetUniversalActions"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset universal actions</button>
+          <button type="button" class="kc-toolbtn kc-danger" data-action="resetEvents"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset events</button>
+        </div>
+      </details>
     </div>
   </div>
 
+  {{!-- ================================================================ --}}
+  {{!-- Row templates for the "+ Add" buttons                              --}}
+  {{!-- ================================================================ --}}
   <template id="ability-row-template">
-    <div class="ability-row">
-      <div class="config-row">
-        <input type="text" class="ability-title" placeholder="Ability name">
-        <input type="text" class="ability-costs" placeholder="Costs e.g. 1 or 2,3">
-        <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
+    <div class="ability-row kc-card kc-card--new">
+      <div class="kc-card__head">
+        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+          <span class="kc-card__num" aria-hidden="true"></span>
+          <span class="kc-card__title" data-empty="New ability"></span>
+        </button>
+        <div class="kc-card__tools">
+          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this ability"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <textarea class="ability-description" placeholder="Description (HTML allowed: <p>, <ul><li>, <strong>, <em>)" rows="4"></textarea>
-      <div class="config-row ability-effects">
-        <label class="kc-inline-label">Proposed KW
-          <input type="number" class="ability-kw-effect" value="0">
+      <div class="kc-card__body">
+        <div class="kc-grid-2 kc-grid-2--wide-first">
+          <label>Name<input type="text" class="ability-title kc-card__source" placeholder="Collect Taxes"></label>
+          <label>Actions <span class="kc-field-hint">e.g. 1, or 2,3</span><input type="text" class="ability-costs" placeholder="1"></label>
+        </div>
+        <label>Description <span class="kc-field-hint">basic HTML works: &lt;p&gt;, &lt;ul&gt;&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;</span>
+          <textarea class="ability-description" rows="4"></textarea>
         </label>
-        <label class="kc-inline-label">Faction
-          <select class="ability-faction">
-            <option value="">None</option>
-            {{#each factions}}
-              <option value="{{this.id}}">{{this.name}}</option>
-            {{/each}}
-          </select>
-        </label>
-        <label class="kc-inline-label">Proposed happiness
-          <input type="number" class="ability-happiness-effect" value="0">
-        </label>
+        <div class="kc-grid-3 ability-effects">
+          <label>Proposed KW<input type="number" class="ability-kw-effect" value="0"></label>
+          <label>Faction
+            <select class="ability-faction">
+              <option value="">None</option>
+              {{#each factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+            </select>
+          </label>
+          <label>Proposed happiness<input type="number" class="ability-happiness-effect" value="0"></label>
+        </div>
       </div>
     </div>
   </template>
 
   <template id="choice-row-template">
-    <div class="choice-row">
-      <div class="config-row">
-        <input type="text" class="choice-label" placeholder="Button text, e.g. Spare the oak">
-        <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
+    <div class="choice-row kc-card kc-card--new">
+      <div class="kc-card__head">
+        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+          <span class="kc-card__num" aria-hidden="true"></span>
+          <span class="kc-card__title" data-empty="New choice"></span>
+        </button>
+        <div class="kc-card__tools">
+          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this choice"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <input type="text" class="choice-text" placeholder="A line under the button (optional)">
-      <div class="effect-block">
-        <div class="effect-list" data-effects="[]"></div>
-        <button type="button" class="kc-mini-btn" data-action="addEffect">+ Add effect</button>
-        <p class="effect-readback"></p>
+      <div class="kc-card__body">
+        <label>Button text<input type="text" class="choice-label kc-card__source" placeholder="Spare the oak"></label>
+        <label>Line under the button <span class="kc-field-hint">optional</span><input type="text" class="choice-text"></label>
+        <div class="effect-block">
+          <span class="kc-block-label">What happens</span>
+          <div class="effect-list" data-effects="[]"></div>
+          <button type="button" class="kc-mini-btn" data-action="addEffect"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add effect</button>
+          <p class="effect-readback"></p>
+        </div>
       </div>
     </div>
   </template>
 
   <template id="outcome-row-template">
     <div class="outcome-row">
-      <input type="text" class="outcome-label" placeholder="Label e.g. SUCCESS">
-      <input type="text" class="outcome-text" placeholder="Effect text">
-      <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
+      <input type="text" class="outcome-label" placeholder="SUCCESS" aria-label="Outcome label">
+      <input type="text" class="outcome-text" placeholder="+1 Settler happiness" aria-label="Outcome text">
+      <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this outcome"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
   </template>
 
   <template id="page-row-template">
-    <div class="page-row">
-      <input type="text" class="page-title" placeholder="Page title (optional — falls back to event title)">
-      <div class="kc-file-row">
-        <div class="kc-thumb"></div>
-        <input type="text" class="page-art" placeholder="Page image (optional — falls back to event art)">
-        <button type="button" class="kc-browse-btn" data-action="browsePageImage">Browse</button>
+    <div class="page-row kc-card kc-card--new">
+      <div class="kc-card__head">
+        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+          <span class="kc-card__num" aria-hidden="true"></span>
+          <span class="kc-card__title" data-empty="Untitled page"></span>
+        </button>
+        <div class="kc-card__tools">
+          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this page"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <div class="kc-color-row">
-        <input type="color" class="page-tint" value="#1b2e1f">
-        <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a color from anywhere on screen">&#128167;</button>
+      <div class="kc-card__body">
+        <label>Page title <span class="kc-field-hint">leave blank to use the event title</span><input type="text" class="page-title kc-card__source"></label>
+        <div class="kc-grid-2 kc-grid-2--wide-first">
+          <label>Image <span class="kc-field-hint">blank uses the event art</span>
+            <div class="kc-file-row">
+              <div class="kc-thumb"></div>
+              <input type="text" class="page-art">
+              <button type="button" class="kc-browse-btn" data-action="browsePageImage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+            </div>
+          </label>
+          <label>Colour
+            <div class="kc-color-row">
+              <input type="color" class="page-tint" value="#1b2e1f">
+              <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a colour from anywhere on screen" aria-label="Pick a colour from the screen"><i class="fa-solid fa-eye-dropper" aria-hidden="true"></i></button>
+            </div>
+          </label>
+        </div>
+        <label>Text<textarea class="page-body" rows="5"></textarea></label>
       </div>
-      <textarea class="page-body" rows="4" placeholder="Page body (HTML allowed)"></textarea>
-      <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
     </div>
   </template>
 
   <template id="stage-row-template">
-    <div class="stage-row">
-      <input type="text" class="stage-title" placeholder="Stage title (optional — falls back to event title)">
-      <div class="kc-file-row">
-        <div class="kc-thumb"></div>
-        <input type="text" class="stage-art" placeholder="Stage image (optional — falls back to event art)">
-        <button type="button" class="kc-browse-btn" data-action="browseStageImage">Browse</button>
+    <div class="stage-row kc-card kc-card--new">
+      <div class="kc-card__head">
+        <button type="button" class="kc-card__toggle" data-action="toggleRow" aria-expanded="true">
+          <i class="fa-solid fa-chevron-down kc-card__chev" aria-hidden="true"></i>
+          <span class="kc-card__num" aria-hidden="true"></span>
+          <span class="kc-card__title" data-empty="Untitled stage"></span>
+        </button>
+        <div class="kc-card__tools">
+          <button type="button" class="kc-icon" data-action="moveRowUp" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon" data-action="moveRowDown" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+          <button type="button" class="kc-icon kc-icon--danger" data-action="removeRow" title="Remove" aria-label="Remove this stage"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <div class="kc-color-row">
-        <input type="color" class="stage-tint" value="#1b2e1f">
-        <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a color from anywhere on screen">&#128167;</button>
+      <div class="kc-card__body">
+        <label>Stage title <span class="kc-field-hint">leave blank to use the event title</span><input type="text" class="stage-title kc-card__source"></label>
+        <div class="kc-grid-2 kc-grid-2--wide-first">
+          <label>Image <span class="kc-field-hint">blank uses the event art</span>
+            <div class="kc-file-row">
+              <div class="kc-thumb"></div>
+              <input type="text" class="stage-art">
+              <button type="button" class="kc-browse-btn" data-action="browseStageImage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Browse</button>
+            </div>
+          </label>
+          <label>Colour
+            <div class="kc-color-row">
+              <input type="color" class="stage-tint" value="#1b2e1f">
+              <button type="button" class="kc-eyedropper" data-action="pickColorEyedropper" title="Pick a colour from anywhere on screen" aria-label="Pick a colour from the screen"><i class="fa-solid fa-eye-dropper" aria-hidden="true"></i></button>
+            </div>
+          </label>
+        </div>
+        <label>Text<textarea class="stage-body" rows="5"></textarea></label>
       </div>
-      <textarea class="stage-body" rows="4" placeholder="Stage body (HTML allowed)"></textarea>
-      <button type="button" class="icon-btn" data-action="removeRow">&times;</button>
     </div>
   </template>
 </div>
