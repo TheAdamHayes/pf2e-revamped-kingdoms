@@ -2,7 +2,7 @@
 import { kwForTimes, knownKw, shortRole, holderOf, actionsSpent, mayUseSeat, liveRules } from "../decide.js";
 import { describeEffects } from "../factions.js";
 import { request } from "../ops.js";
-import { artFor, costBox, costPath, costWidth, fitSize, gemFor, plural, sign, tint, titleOf } from "./shared.js";
+import { artFor, costMark, fitSize, gemFor, plural, sign, tint, titleOf } from "./shared.js";
 import { runesFor } from "./runes.js";
 
 const costsOf = (a) => (a?.costs?.length ? a.costs : [1]);
@@ -41,10 +41,7 @@ const slotsFor = (seat, max, lit) => {
     n: p.title,
     c: p.cost,
     basis: (p.cost - 1) * 8,
-    d: costPath([p.cost]),
-    vb: `4 0 ${p.cost * 30} 40`,
-    w: p.cost * 13.5,
-    sw: p.cost * 10.5,
+    d: costMark([p.cost]),
     fs: max > 3 && p.cost < 2 ? 15 : 18,
     label: `Remove ${p.title}`
   }));
@@ -111,7 +108,7 @@ export function decideVals(view, L) {
         key: a.title,
         n: a.title,
         on: String(picked),
-        d: costPath(picked ? [mine[0].cost] : costsOf(a)),
+        d: costMark(picked ? [mine[0].cost] : costsOf(a)),
         cl: picked ? plural(mine[0].cost) : costsOf(a).map(plural).join(" / "),
         times: mine.length > 1 ? `\u00d7${mine.length}` : "",
         kt: kwText(kw),
@@ -162,9 +159,7 @@ export function decideVals(view, L) {
               return {
                 key: c,
                 cl: `Add, ${plural(c)}`,
-                d: costPath([c]),
-                w: c * 15,
-                vb: `4 0 ${c * 30} 40`,
+                d: costMark([c]),
                 no: String(!can),
                 bg: can ? "#F4EAC9" : "transparent",
                 hov: can ? "#E8B651" : "transparent",
@@ -230,7 +225,7 @@ export function decideVals(view, L) {
             hasTags: !!d.tags?.length,
             tags: (d.tags ?? []).map((w) => ({ w })),
             ...artFor(d, holder, holder ? 190 : 300),
-            acts: (d.abilities ?? []).map((a) => ({ key: a.title, n: a.title, d: costPath(costsOf(a)), vb: costBox(costsOf(a)), w: costWidth(costsOf(a)) * 0.6, html: a.description ?? "" })),
+            acts: (d.abilities ?? []).map((a) => ({ key: a.title, n: a.title, d: costMark(costsOf(a)), html: a.description ?? "" })),
             slots: slotsFor(seat, L.slotsFor(d.id), 0),
             take
           };

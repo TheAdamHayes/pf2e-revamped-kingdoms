@@ -15,7 +15,7 @@ import { availableTransformationsFor, pauseTooltips } from "../hexes.js";
 import { LAND, groundOf, hexAt, hexCentre, hexKey, hexPath, hexWide, hexesRound, kingdomScene, offsetOf, onThisScene, outline, roadPath } from "../land.js";
 import { kingdomWindow, minimizeAllModuleWindows, openOrFocusKingdomApp, restoreAllModuleWindows } from "../kingdom.js";
 import { View } from "./view.js";
-import { bg, costBox, costPath, crestOf, gemFor, personOf, plural, sign, tint } from "./shared.js";
+import { bg, costMark, crestOf, gemFor, personOf, plural, sign, tint } from "./shared.js";
 import { meetsFaction, ownerOf } from "./panes-part.js";
 import { joinedOpen } from "./joined-view.js";
 import { RINGS, TIP } from "./templates/frame.js";
@@ -24,11 +24,10 @@ import { firstDistrict, mapTutorial } from "./tutorial-part.js";
 import { HUD, WORLD } from "./templates/map.js";
 
 const TITLE = { claim: "Claim a Hex", explore: "Explore", build: "Build a District", road: "Build a Road", destroy: "Destroy a District", expedite: "Expedite Labour", upgrade: "Upgrade a District", move: "Move a District", transform: "Transform a District", store: "Level Up a Store", unclaim: "Unclaim a Hex", bank: "Bank" };
-const LINED = new Set(["hunt", "bog"]);
 const look = (on) => ({ on: String(on), bg: on ? "#F1E6C8" : "#C9A57E", sh: on ? "inset 0 0 0 3px #1A1C1E" : "none" });
 const turns = (n) => `${n} ${n === 1 ? "turn" : "turns"}`;
 
-const drawing = (t, ink = "#1A1C1E") => ({ d: MARKS[t.mark] ?? MARKS[t.id] ?? MARKS.stones, fill: LINED.has(t.mark ?? t.id) ? "none" : "#E4D5AE", ink });
+const drawing = (t, ink = "#1A1C1E") => ({ d: MARKS[t.mark] ?? MARKS[t.id] ?? MARKS.stones, fill: ink, ink });
 /** "+1 KW each turn", "Combat", or a faction's crest and a number. */
 function worth(t) {
   if (t.does === "fight") return { num: "Combat", col: "#8A1C1C", f: null };
@@ -440,7 +439,7 @@ class MapView extends View {
     const p = entry.heldBy ? personOf(entry.heldBy) : null;
     const role = shortRole(entry.domain);
     const cost = entry.cost || 1;
-    return { who: p ? `${role} ${p.name}` : entry.domain, gem: gemFor(role), cd: costPath([cost]), cvb: costBox([cost]), cl: plural(cost) };
+    return { who: p ? `${role} ${p.name}` : entry.domain, gem: gemFor(role), cd: costMark([cost]), cl: plural(cost) };
   }
   /** Keeps clear of Foundry's own sidebar and tool buttons. */
   rightGap() {

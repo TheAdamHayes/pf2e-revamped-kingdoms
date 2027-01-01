@@ -134,6 +134,7 @@
 .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 { margin: 0 0 4px; border: 0; color: #1A1C1E; font: 400 20px/1.15 "RK Marcellus", serif; }
 .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__traits, .pf2e-rk-tile-tooltip__effect, .pf2e-rk-tile-tooltip__effect p) { color: #1A1C1E; }
 .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__level, .pf2e-rk-tile-tooltip__unavailable) { background: none; color: #8A1C1C; font-weight: 800; }
+.rk-stage.rk-stage.rk-stage .act{display:inline-block;flex:none;font-family:"Pathfinder2eActions","RK Sans",sans-serif;font-weight:400;font-style:normal;line-height:.9;letter-spacing:0;white-space:nowrap}
 .rk-stage.rk-stage.rk-stage .rule{position:relative;border-top:1px solid #8A1C1C;border-bottom:1px solid #8A1C1C}
 .rk-stage.rk-stage.rk-stage .rule::before,.rk-stage.rk-stage.rk-stage .rule::after{content:"";position:absolute;left:50%;width:7px;height:7px;background:#8A1C1C;transform:translateX(-50%) rotate(45deg)}
 .rk-stage.rk-stage.rk-stage .rule::before{top:-4px}

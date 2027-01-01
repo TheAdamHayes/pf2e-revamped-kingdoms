@@ -35,17 +35,6 @@
   font-display: swap;
 }
 
-/* Pathfinder 2e action glyphs, loaded from the user's installed font.
-   The characters 1 / 2 / 3 render as the one-, two- and three-action
-   symbols. If the font isn't installed the digits still read correctly. */
-@font-face {
-  font-family: "Pathfinder2eActions";
-  src: local("Pathfinder2eActions"),
-    local("Pathfinder 2e Actions"),
-    local("Pathfinder2eActions-Regular");
-  font-display: swap;
-}
-
 :root {
   --color-red: #8A1C1C;
   --color-red-dark: #571313;

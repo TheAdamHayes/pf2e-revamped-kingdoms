@@ -24,3 +24,16 @@ Before a big update it's still worth using **Kingdom Configuration → Export Ba
 Every push to `main` (except README-only changes) builds a new release automatically and bumps
 the last version number (1.0.0 → 1.0.1 → 1.0.2). To jump versions, set `"version"` in
 `module.json` and push.
+
+## Credits
+
+Icons made by [Lorc](https://lorcblog.blogspot.com), [Delapouite](https://delapouite.com),
+[Caro Asercion](https://game-icons.net/about.html#authors) and
+[Sbed](https://opengameart.org/content/95-game-icons), from
+[game-icons.net](https://game-icons.net). Licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Some have been resized and recoloured.
+
+- **Lorc:** pick and rock, crossed swords, oak, key, broadsword, pine tree, open book, anvil, cog, eye, hunting horn, padlock, hammer and nails
+- **Delapouite:** cave entrance, two fish, ancient ruins, dolmen, camping tent, swamp, trowel, twenty-sided die
+- **Caro Asercion:** deer head
+- **Sbed:** skull

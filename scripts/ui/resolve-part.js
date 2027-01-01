@@ -4,7 +4,7 @@ import { clampHappiness, tierOf } from "../factions.js";
 import { HOSTILE, bribeCost, costOf, festivalPrice, kindOf, liveAbility, request, taxResult, wartimeResult } from "../ops.js";
 import { shortRole } from "../decide.js";
 import { lesson } from "../tutorial.js";
-import { artFor, costBox, costPath, fitSize, gemFor, personOf, plural, sign, tint } from "./shared.js";
+import { artFor, costMark, fitSize, gemFor, personOf, plural, sign, tint } from "./shared.js";
 
 /* Actions that are settled on the map, and the words on their button. */
 const ON_MAP = {
@@ -79,8 +79,7 @@ export function orderVals(view, L) {
         r: f.role,
         w: f.name,
         n: e.action,
-        cd: costPath([e.cost || 1]),
-        vb: costBox([e.cost || 1]),
+        cd: costMark([e.cost || 1]),
         cl: plural(e.cost || 1),
         ...artFor(f.d, f.who, 130),
         at: at + 1,
@@ -287,8 +286,7 @@ export function resolveVals(view, L) {
       role: f.role,
       name: f.name,
       act: e.action,
-      cd: costPath([e.cost || 1]),
-      vb: costBox([e.cost || 1]),
+      cd: costMark([e.cost || 1]),
       cl: plural(e.cost || 1),
       ...artFor(f.d, f.who, i === at ? 184 : 158),
       gem,
