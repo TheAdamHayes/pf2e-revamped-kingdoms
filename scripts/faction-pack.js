@@ -140,7 +140,7 @@ export const PACK_FACTIONS = [
       favour: {
         title: "Kobold Diggers",
         costs: [1],
-        description: "<p>Mikmek sends his best diggers. Select a district under construction. It finishes one kingdom turn sooner. The Stonemasons won't like it.</p>"
+        description: "<p>The Sootscales send their best diggers. Select a district under construction. It finishes one kingdom turn sooner. The Stonemasons won't like it.</p>"
       }
     }
   },
@@ -195,7 +195,7 @@ export const PACK_EVENTS = [
     ],
     forbidsMemories: ["felled the Old Mother Oak", "spared the Old Mother Oak"],
     body:
-      "<p>The <strong>Settlers</strong> want to clear the old grove north of the lodges for farmland. It's good soil, and there are families waiting for land.</p><p>The <strong>Woodsmen</strong> say the Old Mother Oak was standing before Brevoy had a name. Hesta has planted herself in front of it and isn't moving.</p><p>Will you clear the grove, spare it, or find the farmers somewhere else?</p>",
+      "<p>The <strong>Settlers</strong> want to clear the old grove north of the lodges for farmland. It's good soil, and there are families waiting for land.</p><p>The <strong>Woodsmen</strong> say the Old Mother Oak was standing before Brevoy had a name. They've planted themselves in front of it and aren't moving.</p><p>Will you clear the grove, spare it, or find the farmers somewhere else?</p>",
     choices: [
       {
         label: "Clear the grove",
@@ -220,7 +220,7 @@ export const PACK_EVENTS = [
     category: "Petitions",
     art: `${IMG}/v10_34.jpg`,
     type: "petition",
-    body: "<p>Mayor Varnholt wants the scrubland north of the river cleared, so the families who gave up the grove get their fields after all.</p><p>Claim a hex with no hazards on it, as far north as you can.</p>",
+    body: "<p>The Settlers want the scrubland north of the river cleared, so the families who gave up the grove get their fields after all.</p><p>Claim a hex with no hazards on it, as far north as you can.</p>",
     petition: {
       factionId: "@citizens",
       turns: 2,
@@ -241,7 +241,7 @@ export const PACK_EVENTS = [
     choices: [
       {
         label: "Ask the Woodsmen for help",
-        text: "Hesta knows what the ground wants. It isn't cheap.",
+        text: "The Woodsmen know what the ground wants. It isn't cheap.",
         effects: [fx.kw(-2), fx.happy("@woodsmen", 1), fx.remember("the grove made peace")]
       },
       {
@@ -262,7 +262,7 @@ export const PACK_EVENTS = [
       { factionId: "@woodsmen", op: "present" }
     ],
     forbidsMemories: ["opened the greenbelt quarry"],
-    body: "<p>Dorrin's surveyors have found good granite under the hills east of the lodges. Getting it out means cutting a road straight through the Woodsmen's hunting grounds.</p><p>The guild is already sharpening its picks. The Woodsmen have pulled up the survey stakes twice.</p>",
+    body: "<p>The guild's surveyors have found good granite under the hills east of the lodges. Getting it out means cutting a road straight through the Woodsmen's hunting grounds.</p><p>The guild is already sharpening its picks. The Woodsmen have pulled up the survey stakes twice.</p>",
     choices: [
       {
         label: "Open the quarry",
@@ -271,7 +271,7 @@ export const PACK_EVENTS = [
       },
       {
         label: "Leave the hills alone",
-        text: "The Woodsmen keep their hunting grounds. Dorrin takes it personally.",
+        text: "The Woodsmen keep their hunting grounds. The guild takes it personally.",
         effects: [fx.happy("@woodsmen", 1), fx.happy("@stonemasons", -1)]
       },
       {
@@ -290,7 +290,7 @@ export const PACK_EVENTS = [
     featuredFactionIds: ["@kobolds"],
     factionConditions: [{ factionId: "@kobolds", op: "absent" }],
     forbidsMemories: ["met the Sootscales"],
-    body: "<p>A party of kobolds turns up at the edge of your lands, waving a white rag on a stick. Their chief, <strong>Mikmek</strong> of the Sootscales, wants to talk.</p><p>The Sootscales are at war with the Mugspit tribe, and they're losing. Mikmek offers you diggers and tunnels in return for help.</p>",
+    body: "<p>A party of kobolds turns up at the edge of your lands, waving a white rag on a stick. They're the <strong>Sootscales</strong>, and they want to talk.</p><p>The Sootscales are at war with the Mugspit tribe, and they're losing. They offer you diggers and tunnels in return for help.</p>",
     choices: [
       {
         label: "Welcome them",
@@ -299,7 +299,7 @@ export const PACK_EVENTS = [
       },
       {
         label: "Send them away",
-        text: "The Settlers sleep easier. Mikmek doesn't forget.",
+        text: "The Settlers sleep easier. The Sootscales don't forget.",
         effects: [fx.happy("@citizens", 1), fx.remember("met the Sootscales"), fx.remember("turned away the Sootscales")]
       },
       {
@@ -315,7 +315,7 @@ export const PACK_EVENTS = [
     category: "Petitions",
     art: `${IMG}/buildings/Town_Hall_Stone_Age.webp`,
     type: "petition",
-    body: "<p>Mikmek wants the Mugspit kobolds driven out of the old tunnels. Find the Mugspit warren and deal with them.</p>",
+    body: "<p>The Sootscales want the Mugspit kobolds driven out of the old tunnels. Find the Mugspit warren and deal with them.</p>",
     petition: {
       factionId: "@kobolds",
       turns: 3,
@@ -331,7 +331,7 @@ export const PACK_EVENTS = [
     type: "single",
     featuredFactionIds: ["@restov"],
     forbidsMemories: ["heard from Restov"],
-    body: "<p>A rider in Aldori colours arrives with a sealed letter from <strong>Jamandi Aldori</strong>. Restov is pleased with your progress, mostly. She's offering a trade agreement, and it comes with expectations.</p>",
+    body: "<p>A rider in Aldori colours arrives with a sealed letter from <strong>Restov</strong>. They're pleased with your progress, mostly. They're offering a trade agreement, and it comes with expectations.</p>",
     choices: [
       {
         label: "Sign the agreement",
@@ -340,7 +340,7 @@ export const PACK_EVENTS = [
       },
       {
         label: "Politely decline",
-        text: "Jamandi isn't used to being told no.",
+        text: "Restov isn't used to being told no.",
         effects: [fx.join("@restov"), fx.happy("@restov", -1), fx.remember("heard from Restov")]
       }
     ]
@@ -351,7 +351,7 @@ export const PACK_EVENTS = [
     category: "Petitions",
     art: `${IMG}/v10_34.jpg`,
     type: "petition",
-    body: "<p>Jamandi expects your banner over four more hexes before her envoy comes back.</p><p>Claim four hexes.</p>",
+    body: "<p>Restov expects your banner over four more hexes before their envoy comes back.</p><p>Claim four hexes.</p>",
     petition: {
       factionId: "@restov",
       turns: 4,
@@ -365,7 +365,7 @@ export const PACK_EVENTS = [
     art: `${IMG}/buildings/Hunters_Cabin.webp`,
     type: "petition",
     factionConditions: [{ factionId: "@woodsmen", op: "present" }],
-    body: "<p>An owlbear has been killing deer near the northern lodges, and last week it went for a hunter. Hesta wants it dealt with before winter.</p><p>Find the owlbear and kill it or drive it off.</p>",
+    body: "<p>An owlbear has been killing deer near the northern lodges, and last week it went for a hunter. The Woodsmen want it dealt with before winter.</p><p>Find the owlbear and kill it or drive it off.</p>",
     petition: {
       factionId: "@woodsmen",
       turns: 3,
@@ -379,7 +379,7 @@ export const PACK_EVENTS = [
     art: `${IMG}/v10_34.jpg`,
     type: "petition",
     factionConditions: [{ factionId: "@stonemasons", op: "present" }],
-    body: "<p>Dorrin wants something to show off what the guild can do. Something big, in the middle of town, with his name on a plaque somewhere.</p><p>Build a Decoration or Upgrade a Building.</p>",
+    body: "<p>The Stonemasons want something to show off what the guild can do. Something big, in the middle of town, with their name on a plaque somewhere.</p><p>Build a Decoration or Upgrade a Building.</p>",
     petition: {
       factionId: "@stonemasons",
       turns: 2,
@@ -412,7 +412,7 @@ export const PACK_EVENTS = [
     type: "questline",
     featuredFactionIds: ["@citizens"],
     stages: [
-      { title: "", art: "", tintColor: "", body: "<p>The Settlers want a town charter of their own, with a council and a seal. Ilse wants you there when they sign it.</p>" },
+      { title: "", art: "", tintColor: "", body: "<p>The Settlers want a town charter of their own, with a council and a seal. They want you there when they sign it.</p>" },
       { title: "The Signing", art: "", tintColor: "", body: "<p>The charter is signed in the square and half the kingdom turns out to watch. The Settlers will remember who stood with them.</p>" }
     ],
     choices: [{ label: "Sign it with them", text: "", effects: [fx.kw(5), fx.remember("the town charter")] }]
@@ -442,7 +442,7 @@ export const PACK_EVENTS = [
     type: "questline",
     featuredFactionIds: ["@stonemasons"],
     stages: [
-      { title: "", art: "", tintColor: "", body: "<p>The guild wants to build something that will outlast all of you. Dorrin has drawings, and he's been carrying them around for a week.</p>" },
+      { title: "", art: "", tintColor: "", body: "<p>The guild wants to build something that will outlast all of you. They have drawings, and they've been carrying them around for a week.</p>" },
       { title: "Unveiled", art: "", tintColor: "", body: "<p>The work is done. People are coming from Restov just to look at it.</p>" }
     ],
     choices: [{ label: "Unveil it", text: "", effects: [fx.kw(4), fx.happy("@restov", 1), fx.remember("the guild's masterwork")] }]
@@ -457,7 +457,7 @@ export const PACK_EVENTS = [
     featuredFactionIds: ["@stonemasons"],
     stages: [
       { title: "", art: "", tintColor: "", body: "<p>Nobody turns up at the building sites this morning. The tools are lying where they were dropped. The guild has walked out.</p>" },
-      { title: "Dorrin Will Talk", art: "", tintColor: "", body: "<p>Dorrin will talk, but only to you, and only about money.</p>" }
+      { title: "The Guild Will Talk", art: "", tintColor: "", body: "<p>The guild will talk, but only to you, and only about money.</p>" }
     ],
     choices: [
       { label: "Pay them", text: "", effects: [fx.kw(-5), fx.happy("@stonemasons", 2)] },
@@ -473,8 +473,8 @@ export const PACK_EVENTS = [
     type: "questline",
     featuredFactionIds: ["@woodsmen"],
     stages: [
-      { title: "", art: "", tintColor: "", body: "<p>Hesta asks you to walk the old wood with her. She wants to show you something.</p>" },
-      { title: "The Standing Stones", art: "", tintColor: "", body: "<p>Deep in the forest is a ring of standing stones the Woodsmen have looked after for generations. Hesta says they'll look after your borders the same way.</p>" }
+      { title: "", art: "", tintColor: "", body: "<p>The Woodsmen ask you to walk the old wood with them. They want to show you something.</p>" },
+      { title: "The Standing Stones", art: "", tintColor: "", body: "<p>Deep in the forest is a ring of standing stones the Woodsmen have looked after for generations. They say they'll look after your borders the same way.</p>" }
     ],
     choices: [{ label: "Accept their oath", text: "", effects: [fx.kw(2), fx.research(2), fx.remember("the Woodsmen's oath")] }]
   }),
@@ -488,7 +488,7 @@ export const PACK_EVENTS = [
     featuredFactionIds: ["@woodsmen"],
     stages: [
       { title: "", art: "", tintColor: "", body: "<p>No game has come in from the woods all week. When you send someone out to the lodges, they're empty.</p>" },
-      { title: "At the Edge of the Grove", art: "", tintColor: "", body: "<p>You find Hesta at the edge of the old grove. She'll bring her people back, but she wants something in return.</p>" }
+      { title: "At the Edge of the Grove", art: "", tintColor: "", body: "<p>You find the Woodsmen at the edge of the old grove. They'll come back, but they want something in return.</p>" }
     ],
     choices: [
       { label: "Give them the northern woods", text: "", effects: [fx.happy("@woodsmen", 2), fx.happy("@citizens", -1), fx.remember("gave the northern woods to the Woodsmen")] },

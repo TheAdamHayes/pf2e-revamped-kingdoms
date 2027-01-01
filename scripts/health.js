@@ -40,7 +40,7 @@ import {
   setPatchLog,
   getQuestlineProgress
 } from "./data.js";
-import { tierOf } from "./factions.js";
+import { tierOf, leaderOf } from "./factions.js";
 import { computeDistrictIncome } from "./income.js";
 import { planPatch, savePlan } from "./patches.js";
 import { cleanHTML } from "./rich-text.js";
@@ -153,7 +153,7 @@ export async function contentCheck({ checkImages = true } = {}) {
       titles.add(norm(a.title));
       if (!a.costs?.length) add("warn", "Domains", `${d.name}: ${a.title} has no action cost.`);
       if (a.interactionType && !KNOWN_INTERACTIONS.has(a.interactionType)) add("error", "Domains", `${d.name}: ${a.title} uses an unknown resolve type "${a.interactionType}".`);
-      if (a.happinessFactionId && !factionIds.has(a.happinessFactionId)) add("error", "Domains", `${d.name}: ${a.title} changes the mood of a faction that no longer exists.`);
+      if (a.happinessFactionId && !factionIds.has(a.happinessFactionId)) add("error", "Domains", `${d.name}: ${a.title} changes the happiness of a faction that no longer exists.`);
     }
     if (d.researchLocked && !nodes.some((n) => n.grantsDomainId === d.id)) add("warn", "Domains", `${d.name} is locked behind research, but no node unlocks it.`);
   }
@@ -206,8 +206,8 @@ export async function contentCheck({ checkImages = true } = {}) {
     const steps = Object.keys(ladder).filter((k) => ladder[k]);
     for (const s of steps) if (Number(s) < tier.min || Number(s) > tier.max) add("warn", "Factions", `${f.name} has a ${s} step, outside its ${tier.min} to +${tier.max} range. It will never apply.`);
     if (tier.id === "main" && !steps.length) {
-      if (f.effectHigh || f.effectLow) add("warn", "Factions", `${f.name} only has effects at +3 and -3. Give it a ladder so its mood matters sooner.`);
-      else add("warn", "Factions", `${f.name} has no mood ladder, so its mood changes nothing.`);
+      if (f.effectHigh || f.effectLow) add("warn", "Factions", `${f.name} only has effects at +3 and -3. Give it a ladder so its happiness matters sooner.`);
+      else add("warn", "Factions", `${f.name} has no happiness ladder, so its happiness changes nothing.`);
     }
     if (f.storyHighEventId && !eventIds.has(f.storyHighEventId)) add("error", "Factions", `${f.name}'s top-of-track story event doesn't exist.`);
     if (f.storyLowEventId && !eventIds.has(f.storyLowEventId)) add("error", "Factions", `${f.name}'s bottom-of-track story event doesn't exist.`);
@@ -218,7 +218,7 @@ export async function contentCheck({ checkImages = true } = {}) {
   }
 
   // ---- Leftover test settings
-  if (getIgnoreGmKwCosts()) add("warn", "Before you play", "\"Don't charge KW for these\" is on in GM Tools.");
+  if (getIgnoreGmKwCosts()) add("warn", "Before you play", '"Costs no KW" is on in GM Tools.');
   if (Number(getResearchPoints()) > 100) add("warn", "Before you play", `There are ${getResearchPoints()} research points banked. That looks like test data.`);
   if (getKingdomTurn() > 1) add("warn", "Before you play", `The kingdom is on turn ${getKingdomTurn()}. If this is a fresh campaign, reset it.`);
   if (Object.values(getQuestlineProgress() ?? {}).some((v) => v > 0)) add("warn", "Before you play", "A quest line has already been advanced.");
@@ -235,7 +235,7 @@ export async function contentCheck({ checkImages = true } = {}) {
     for (const d of domains) addPic(d.portrait, `Domain ${d.name}`);
     for (const f of factions) {
       addPic(f.portrait, `Faction ${f.name}`);
-      addPic(f.leaderPortrait, `Leader of ${f.name}`);
+      addPic(leaderOf(f).portrait, `Leader of ${f.name}`);
     }
     for (const e of events) {
       addPic(e.art, `Event ${e.title}`);
@@ -317,13 +317,13 @@ export async function systemTest() {
   try {
     // 1. Every window opens and draws.
     await step("Windows", async () => {
-      for (const key of ["open", "openConfig", "openResearchTree"]) {
+      for (const key of ["open", "openConfig", "openFullConfig", "openFullResearchTree"]) {
         const before = new Set(foundry.applications.instances?.values?.() ?? []);
         await api[key]?.();
         await new Promise((r) => setTimeout(r, 400));
         for (const app of foundry.applications.instances?.values?.() ?? []) if (!before.has(app)) openedApps.push(app);
       }
-      const ids = ["revamped-kingdom-app", "revamped-kingdom-config", "revamped-research-tree"];
+      const ids = ["revamped-kingdom-app", "rk-configuration", "revamped-kingdom-config", "revamped-research-tree"];
       const missing = ids.filter((id) => !document.getElementById(id));
       if (missing.length) throw new Error(`These windows didn't open: ${missing.join(", ")}`);
       pass("Windows", "Kingdom, Configuration and Research Tree windows all open and draw.");
@@ -447,7 +447,7 @@ export async function systemTest() {
     setSeenReportId(seenBefore);
     const ids = createdMessages.filter((id) => game.messages.get(id));
     if (ids.length) await ChatMessage.deleteDocuments(ids).catch(() => {});
-    for (const app of openedApps) if (!/config/i.test(app.id ?? "")) app.close?.();
+    for (const app of openedApps) if (app.id !== "rk-configuration") app.close?.();
   }
   return out;
 }

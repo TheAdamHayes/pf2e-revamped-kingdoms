@@ -26,6 +26,17 @@ import {
   escapeHTML
 } from "./data.js";
 
+/** Faction leaders (a name, title, portrait and quote) are switched off for
+ *  now. Everything saved about them stays in the world, it just isn't shown
+ *  or used anywhere. Set this to true to bring them back. */
+export const SHOW_LEADERS = false;
+
+/** A faction's leader, or blanks while leaders are switched off. */
+export function leaderOf(f) {
+  if (!SHOW_LEADERS) return { name: "", title: "", portrait: "", quote: "" };
+  return { name: f?.leaderName ?? "", title: f?.leaderTitle ?? "", portrait: f?.leaderPortrait ?? "", quote: f?.leaderQuote ?? "" };
+}
+
 /* ------------------------------------------------------------------ */
 /* Tiers                                                               */
 /* ------------------------------------------------------------------ */
@@ -149,7 +160,8 @@ export const EFFECT_TYPES = [
   { id: "petition", label: "Start a petition", fields: ["event"] },
   { id: "queue", label: "Line up a follow-up event", fields: ["event"] },
   { id: "tradeOn", label: "Open a trade agreement", fields: ["faction"] },
-  { id: "tradeOff", label: "End a trade agreement", fields: ["faction"] }
+  { id: "tradeOff", label: "End a trade agreement", fields: ["faction"] },
+  { id: "text", label: "Anything else (read out, not applied)", fields: ["text"] }
 ];
 
 export function normalizeEffect(e = {}) {
@@ -207,6 +219,9 @@ export function describeEffects(effects = [], { factions = getFactions(), events
         break;
       case "tradeOff":
         parts.push(`ends trade with ${nameOf(e.factionId)}`);
+        break;
+      case "text":
+        if (e.text) parts.push(e.text);
         break;
     }
   }

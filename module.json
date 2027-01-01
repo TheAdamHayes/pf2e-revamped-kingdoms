@@ -25,7 +25,8 @@
         "scripts/main.js"
     ],
     "styles": [
-        "styles/main.css"
+        "styles/main.css",
+        "styles/ui.css"
     ],
     "socket": true,
     "url": "https://github.com/TheAdamHayes/pf2e-revamped-kingdoms",

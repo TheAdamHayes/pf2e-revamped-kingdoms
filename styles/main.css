@@ -6891,3 +6891,18 @@ span.event-choice__btn { cursor: default; }
     transition: none !important;
   }
 }
+
+/* Header: reputation panel | kingdom name | buttons + treasury. The two
+   side slots are equal (flex 1), so the name is centred on the window,
+   on the same line as the stage bar below it. */
+.kingdom-app .kingdom-header__side {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+}
+.kingdom-app .kingdom-header__side .stat-badge { flex: 1 1 0; min-width: 0; }
+.kingdom-app .kingdom-header__title { flex: 3 1 0; min-width: 0; }

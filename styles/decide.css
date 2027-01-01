@@ -1,0 +1,662 @@
+/* ==========================================================================
+   The hanging-banner look: shared header and the Decide screen.
+
+   Everything is sized in --u, one pixel of a 1440 x 1060 design, so the
+   whole screen scales with the window and keeps its proportions.
+   ========================================================================== */
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-ext-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-ext-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "RK Sans";
+  src: url("../fonts/alegreya-sans-latin-800-italic.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+.kingdom-app .screen {
+  --u: min(calc(100cqw / 1440), calc(100cqh / 1060));
+  /* text never drops below a readable size, however small the window */
+  --t16: max(12px, calc(16 * var(--u)));
+  --t18: max(13px, calc(18 * var(--u)));
+  --rod: #2a2013;
+  --ink: #1a1c1e;
+  --pale: #f4eac9;
+  --hover: #f1e6c8;
+  --entry: #c9a57e;
+  --red: #8a1c1c;
+  --deep: #571313;
+  --warp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");
+  --weft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* ---------- header ---------- */
+.kingdom-app .rkd-header {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: calc(250 * var(--u));
+  padding: calc(10 * var(--u)) calc(32 * var(--u)) calc(34 * var(--u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: calc(24 * var(--u));
+  align-items: center;
+  background: #2d2b23;
+  border-bottom: calc(7 * var(--u)) solid #3b3124;
+  box-shadow: inset 0 -1px 0 #5c4c2c;
+  font-family: "RK Sans", sans-serif;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+.kingdom-app .rkh-photo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(32, 30, 23, 0.72), rgba(32, 30, 23, 0.86)), url("../images/v10_34.jpg") center 30% / cover no-repeat;
+}
+.kingdom-app .rkd-header > *:not(.rkh-photo, .rkh-tabs, .rkh-gms) { position: relative; }
+
+.kingdom-app .rkd-header button,
+.kingdom-app .rkd button,
+.kingdom-app .rkd select {
+  height: auto;
+  min-height: 0;
+  width: auto;
+  margin: 0;
+  line-height: inherit;
+  text-shadow: none;
+  box-shadow: none;
+  transition: none;
+}
+
+.kingdom-app .rkh-gms { position: absolute; z-index: 2; top: calc(10 * var(--u)); right: calc(10 * var(--u)); display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.kingdom-app .rkd-header .rkh-gm {
+  width: max(22px, calc(30 * var(--u)));
+  height: max(22px, calc(30 * var(--u)));
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(156, 124, 56, 0.6);
+  border-radius: 3px;
+  background: rgba(20, 21, 18, 0.5);
+  color: #e4d5ae;
+  font-size: max(11px, calc(15 * var(--u)));
+  cursor: pointer;
+}
+.kingdom-app .rkd-header .rkh-gm:hover { background: #3b3124; color: #f4e9c0; }
+
+.kingdom-app .rkh-left { display: flex; align-items: center; gap: calc(12 * var(--u)); }
+.kingdom-app .rkh-rep {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(150 * var(--u));
+  border: 1px solid rgba(156, 124, 56, 0.5);
+  border-radius: calc(6 * var(--u));
+  background: #1b1b18;
+  cursor: pointer;
+}
+.kingdom-app .rkh-rep > i { position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); border-top: 1px dotted rgba(228, 213, 174, 0.35); }
+.kingdom-app .rkh-rep > i:nth-child(1) { top: 8.5%; }
+.kingdom-app .rkh-rep > i:nth-child(2) { top: 21.8%; }
+.kingdom-app .rkh-rep > i:nth-child(3) { top: 35.2%; }
+.kingdom-app .rkh-rep > i:nth-child(4) { top: 48.5%; border-top: 1px solid rgba(228, 213, 174, 0.55); }
+.kingdom-app .rkh-rep > i:nth-child(5) { top: 61.8%; }
+.kingdom-app .rkh-rep > i:nth-child(6) { top: 75.2%; }
+.kingdom-app .rkh-rep > i:nth-child(7) { top: 88.5%; }
+.kingdom-app .rkh-rep__crest {
+  position: absolute;
+  width: calc(49 * var(--u));
+  height: calc(54 * var(--u));
+  transform: translate(-50%, -50%);
+  background: center / contain no-repeat;
+  transition: top 0.35s ease-out;
+}
+.kingdom-app .rkh-rep__crest--1 { background-image: url("../images/v19_94.png"); }
+.kingdom-app .rkh-rep__crest--2 { background-image: url("../images/v19_98.png"); }
+.kingdom-app .rkh-rep__crest--3 { background-image: url("../images/v19_95.png"); }
+.kingdom-app .rkh-rep__crest--own {
+  width: calc(37 * var(--u));
+  height: calc(43 * var(--u));
+  background-color: #b89d6f;
+  background-size: cover;
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 86% 78%, 50% 100%, 14% 78%, 0 52%);
+}
+.kingdom-app .rkh-links { flex: none; display: flex; flex-direction: column; gap: calc(10 * var(--u)); }
+.kingdom-app .rkd-header .rkh-links button {
+  height: calc(48 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(156, 124, 56, 0.7);
+  border-radius: 3px;
+  background: transparent;
+  color: #f4e9c0;
+  font-family: Marcellus, serif;
+  font-size: max(12px, calc(18 * var(--u)));
+  cursor: pointer;
+}
+.kingdom-app .rkd-header .rkh-links button:hover { background: #3b3124; }
+
+.kingdom-app .rkh-title { text-align: center; min-width: 0; }
+.kingdom-app .rkh-title h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: Marcellus, serif;
+  font-weight: 400;
+  font-size: calc(64 * var(--u));
+  line-height: 1.1;
+  color: #f4e9c0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+.kingdom-app .rkd-header .rkh-turn,
+.kingdom-app .rkd-rule { position: relative; }
+.kingdom-app .rkd-header .rkh-turn {
+  margin: calc(10 * var(--u)) auto 0;
+  min-width: calc(220 * var(--u));
+  padding: calc(5 * var(--u)) 0;
+  display: block;
+  border: 0;
+  border-block: 1px solid #9c7c38;
+  border-radius: 0;
+  background: none;
+  color: #f4e9c0;
+  font-family: Marcellus, serif;
+  font-size: max(13px, calc(22 * var(--u)));
+  line-height: 1.2;
+  cursor: pointer;
+}
+.kingdom-app .rkd-header .rkh-turn:hover { color: #e8b651; }
+.kingdom-app .rkh-turn::before, .kingdom-app .rkh-turn::after,
+.kingdom-app .rkd-rule::before, .kingdom-app .rkd-rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+  background: var(--red);
+  transform: translateX(-50%) rotate(45deg);
+}
+.kingdom-app .rkh-turn::before, .kingdom-app .rkd-rule::before { top: calc(-4 * var(--u)); }
+.kingdom-app .rkh-turn::after, .kingdom-app .rkd-rule::after { bottom: calc(-4 * var(--u)); }
+
+.kingdom-app .rkh-right { display: flex; justify-content: center; }
+.kingdom-app .rkh-coffer { position: relative; top: calc(12 * var(--u)); width: calc(264 * var(--u)); height: calc(194 * var(--u)); color: var(--ink); cursor: pointer; }
+.kingdom-app .rkh-coffer__chest { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kingdom-app .rkh-coffer__kw {
+  position: absolute;
+  left: calc(84 * var(--u));
+  top: calc(98 * var(--u));
+  width: calc(96 * var(--u));
+  height: calc(70 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+.kingdom-app .rkh-coffer__kw b { font-size: calc(54 * var(--u)); font-weight: 800; line-height: 0.88; }
+.kingdom-app .rkh-coffer__kw small { font-size: max(9px, calc(18 * var(--u))); }
+.kingdom-app .rkh-coffer__coin {
+  position: absolute;
+  left: calc(104 * var(--u));
+  top: calc(-12 * var(--u));
+  min-width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
+  border-radius: 50%;
+  border: calc(3 * var(--u)) solid #1e1912;
+  background: #c9a24e;
+  color: #1e1912;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: calc(28 * var(--u));
+  line-height: 1;
+}
+.kingdom-app .rkh-coffer__mark {
+  position: absolute;
+  left: calc(8 * var(--u));
+  top: calc(108 * var(--u));
+  min-width: calc(72 * var(--u));
+  padding: calc(6 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+  text-align: center;
+  transform: rotate(-8deg);
+  background: #e4d5ae;
+  clip-path: polygon(0 6%, 100% 0, 96% 100%, 4% 94%);
+  color: var(--red);
+  font-weight: 800;
+  font-size: calc(36 * var(--u));
+  line-height: 1;
+}
+.kingdom-app .rkh-coffer__mark.is-up { color: #2f5222; }
+.kingdom-app .rkh-coffer :is(.kw-breakdown, .kw-editor) { z-index: 6; cursor: default; }
+
+.kingdom-app .rkh-tabs {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(-33 * var(--u));
+  transform: translateX(-50%);
+  display: flex;
+  padding: calc(5 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #0d0e0d;
+}
+.kingdom-app .rkd-header .rkh-tab {
+  --c: calc(18 * var(--u));
+  padding: calc(9 * var(--u)) calc(44 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: #2b2c27;
+  color: #a39f8c;
+  font-family: Marcellus, serif;
+  font-size: max(14px, calc(26 * var(--u)));
+  line-height: 1.25;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%, var(--c) 50%);
+}
+.kingdom-app .rkd-header .rkh-tab + .rkh-tab { margin-left: calc(-12 * var(--u)); }
+.kingdom-app .rkd-header .rkh-tab:first-child { clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%); }
+.kingdom-app .rkd-header .rkh-tab:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--c) 50%); }
+.kingdom-app .rkd-header .rkh-tab:hover { color: #f4e9c0; }
+.kingdom-app .rkd-header .rkh-tab.is-active { background: #5a5a4c; color: #f4e9c0; }
+
+/* the other two screens start below the stage bar */
+.kingdom-app [data-view-panel]:not(.rkd-stage) { margin-top: calc(38 * var(--u)); }
+
+/* ---------- Decide ---------- */
+.kingdom-app .rkd-stage { flex: 1; min-height: 0; display: flex; gap: calc(12 * var(--u)); padding: calc(48 * var(--u)) calc(24 * var(--u)) calc(20 * var(--u)); background: var(--ink); overflow: hidden; }
+.kingdom-app .rkd-stage > .petition-board { flex: none; width: max(190px, calc(250 * var(--u))); }
+.kingdom-app .rkd {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: calc(12 * var(--u));
+  /* more banners than fit: slide along the row. The open one stays put. */
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #8d7448 transparent;
+  color: var(--ink);
+  font-family: "RK Sans", sans-serif;
+  font-weight: 500;
+  font-size: var(--t18);
+  font-variant-numeric: lining-nums;
+}
+.kingdom-app .rkd b, .kingdom-app .rkd strong { font-weight: 800; }
+
+.kingdom-app .rkd-row-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+/* more banners this way */
+.kingdom-app .rkd-slide {
+  position: absolute;
+  z-index: 2;
+  top: calc(46 * var(--u));
+  width: max(24px, calc(34 * var(--u)));
+  height: max(40px, calc(60 * var(--u)));
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 2px;
+  background: var(--rod);
+  color: #f4e9c0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.kingdom-app .rkd-slide:hover { background: var(--deep); }
+.kingdom-app .rkd-slide svg { width: 36%; height: auto; }
+.kingdom-app .rkd-slide--back { left: 0; }
+.kingdom-app .rkd-slide--on { right: 0; }
+
+/* linen, with the edges falling into shade */
+.kingdom-app .rkd-open, .kingdom-app .rkd-side, .kingdom-app .rkd-art {
+  --edge: calc(22 * var(--u));
+  background-image: var(--warp), var(--weft), linear-gradient(90deg, rgba(62, 42, 12, 0.18), transparent var(--edge), transparent calc(100% - var(--edge)), rgba(62, 42, 12, 0.18));
+}
+
+.kingdom-app .rkd-art {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: calc(158 * var(--u));
+  overflow: hidden;
+  background-color: #bfa676;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
+}
+.kingdom-app .rkd-art > span { position: absolute; inset: 0; background-repeat: no-repeat; filter: sepia(0.35); }
+/* a held role shows its player's token, lined up from the top of the head */
+.kingdom-app .rkd-art--token > span { background-size: calc(230 * var(--u)) auto; background-position: top center; }
+.kingdom-app .rkd-art--role > span { background-size: cover; background-position: center 22%; filter: sepia(0.85); mix-blend-mode: multiply; opacity: 0.85; }
+
+/* closed banners */
+.kingdom-app .rkd .rkd-side {
+  --edge: calc(12 * var(--u));
+  --g: max(9px, calc(14 * var(--u)));
+  --g2: max(12px, calc(23 * var(--u)));
+  align-self: flex-start;
+  flex: 1 0 0;
+  min-width: max(104px, calc(126 * var(--u)));
+  max-width: max(104px, calc(150 * var(--u)));
+  min-height: calc(470 * var(--u));
+  max-height: 100%;
+  padding: 0 0 calc(30 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  border: 0;
+  border-top: calc(6 * var(--u)) solid var(--rod);
+  border-radius: 0;
+  background-color: #bfad80;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - calc(14 * var(--u))), 0 100%);
+}
+.kingdom-app .rkd .rkd-side:hover { background-color: #cdbc90; }
+.kingdom-app .rkd-side .rkd-art { --edge: calc(12 * var(--u)); height: calc(150 * var(--u)); background-color: #a08c5e; }
+.kingdom-app .rkd-side .rkd-art--token > span { background-size: calc(150 * var(--u)) auto; }
+.kingdom-app .rkd-side__name {
+  flex: none;
+  position: relative;
+  width: 100%;
+  margin-top: calc(-26 * var(--u));
+  padding: 0 calc(4 * var(--u)) 0.25em;
+  overflow: hidden;
+  font-family: Marcellus, serif;
+  font-weight: 400;
+  font-size: max(12px, calc(18 * var(--u)));
+  line-height: 1.2;
+}
+.kingdom-app .rkd-side__picks { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #8d7448 transparent; width: calc(100% - calc(20 * var(--u))); margin-top: calc(12 * var(--u)); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(5 * var(--u)); }
+.kingdom-app .rkd-tag {
+  width: 100%;
+  padding: calc(5 * var(--u)) calc(4 * var(--u)) calc(13 * var(--u));
+  border-top: calc(4 * var(--u)) solid var(--rod);
+  background: var(--pale);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - calc(8 * var(--u))), 0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--u));
+  font-weight: 800;
+  font-size: max(11px, calc(15 * var(--u)));
+  line-height: 1.1;
+}
+.kingdom-app .rkd-gap { position: relative; width: calc(32 * var(--u)); height: calc(44 * var(--u)); padding-bottom: calc(6 * var(--u)); border-top: calc(4 * var(--u)) solid var(--rod); display: grid; place-items: center; }
+.kingdom-app .rkd-dash { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kingdom-app .rkd-dash path { stroke: #5c4c2c; stroke-width: 2; stroke-dasharray: 6 5; }
+.kingdom-app .rkd-gap > svg:last-child, .kingdom-app .rkd-space > svg:last-child { position: relative; }
+.kingdom-app .rkd-seal { flex: none; width: calc(66 * var(--u)); height: calc(66 * var(--u)); margin-top: auto; }
+
+/* the open banner */
+.kingdom-app .rkd-open {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  flex: 0 0 auto;
+  width: max(46%, calc(692 * var(--u)));
+  min-height: 0;
+  padding-bottom: calc(34 * var(--u));
+  display: flex;
+  flex-direction: column;
+  border-top: calc(6 * var(--u)) solid var(--rod);
+  background-image: var(--warp), var(--weft), linear-gradient(90deg, rgba(62, 42, 12, 0.18), transparent var(--edge), transparent calc(100% - var(--edge)), rgba(62, 42, 12, 0.18)), linear-gradient(180deg, #e4d5ae, #d2bd8c);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - calc(20 * var(--u))), 0 100%);
+}
+.kingdom-app .rkd-open__name {
+  flex: none;
+  position: relative;
+  margin: calc(-40 * var(--u)) calc(20 * var(--u)) 0;
+  padding: 0;
+  border: 0;
+  height: calc(50 * var(--u));
+  overflow: hidden;
+  font-family: Marcellus, serif;
+  font-weight: 400;
+  font-size: calc(44 * var(--u));
+  line-height: calc(50 * var(--u));
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow: none;
+}
+.kingdom-app .rkd .rkd-holder {
+  position: absolute;
+  z-index: 1;
+  top: calc(12 * var(--u));
+  right: calc(14 * var(--u));
+  max-width: calc(190 * var(--u));
+  height: max(24px, calc(34 * var(--u)));
+  padding: 0 calc(8 * var(--u));
+  border: 1px solid #6a5a38;
+  border-radius: 2px;
+  background: rgba(244, 234, 201, 0.75);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t16);
+}
+.kingdom-app .rkd-body { flex: 1; min-height: 0; display: flex; gap: calc(14 * var(--u)); padding: calc(6 * var(--u)) calc(14 * var(--u)) 0; }
+
+.kingdom-app .rkd-list {
+  flex: 0 0 47%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8d7448 transparent;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+}
+.kingdom-app :is(.rkd-list, .rkd-read__scroll, .rkd-side__picks).has-more {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - calc(34 * var(--u))), transparent);
+  mask-image: linear-gradient(#000 calc(100% - calc(34 * var(--u))), transparent);
+}
+.kingdom-app .rkd .rkd-row {
+  --g: max(11px, calc(17 * var(--u)));
+  flex: none;
+  width: 100%;
+  min-height: max(22px, calc(30 * var(--u)));
+  padding: 0 calc(10 * var(--u)) 0 calc(8 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(8 * var(--u));
+  border: 0;
+  border-radius: 2px;
+  background: var(--entry);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.05;
+  text-align: left;
+  cursor: pointer;
+}
+.kingdom-app .rkd .rkd-row[draggable="true"] { cursor: grab; }
+.kingdom-app .rkd .rkd-row.is-dear { background: transparent; box-shadow: inset 0 0 0 1px #b39c6c; color: #54462a; }
+.kingdom-app .rkd .rkd-row:hover, .kingdom-app .rkd .rkd-row.is-read { background: var(--hover); }
+.kingdom-app .rkd .rkd-row.is-on { box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--ink); }
+.kingdom-app .rkd-row__cost { flex: none; width: calc(70 * var(--u)); display: flex; align-items: center; }
+.kingdom-app .rkd-kw { margin-left: auto; white-space: nowrap; font-weight: 800; font-size: var(--t16); color: var(--red); }
+.kingdom-app .rkd-kw--up { color: #2f5222; }
+.kingdom-app .rkd-row.is-dear .rkd-kw { color: inherit; }
+.kingdom-app .rkd-rule {
+  flex: none;
+  margin: calc(7 * var(--u)) calc(4 * var(--u));
+  padding: calc(3 * var(--u)) 0 calc(4 * var(--u));
+  border-block: 1px solid var(--red);
+  text-align: center;
+  font-family: Marcellus, serif;
+  font-size: var(--t18);
+  line-height: 1.2;
+}
+.kingdom-app .rkd-note { flex: none; margin: calc(8 * var(--u)) calc(4 * var(--u)) 0; font-style: italic; font-size: var(--t16); line-height: 1.3; }
+
+.kingdom-app .rkd-read { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 2px; background: var(--entry); }
+.kingdom-app .rkd-read__scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8d7448 transparent; padding: calc(10 * var(--u)) calc(15 * var(--u)) calc(4 * var(--u)); line-height: 1.3; }
+.kingdom-app .rkd-read h3 { margin: 0 0 calc(6 * var(--u)); padding: 0; border: 0; display: flex; align-items: baseline; gap: calc(8 * var(--u)); font-family: inherit; font-weight: 800; font-size: max(15px, calc(23 * var(--u))); line-height: 1.2; color: var(--ink); text-shadow: none; }
+.kingdom-app .rkd-read h3 .rkd-kw { font-size: inherit; }
+.kingdom-app .rkd-read__text > * { margin: 0 0 0.45em; }
+.kingdom-app .rkd-read__text :is(ul, ol) { padding-left: 1.1em; }
+.kingdom-app .rkd-read__text .faction-card__note { all: unset; display: block; margin-bottom: 0.2em; font-style: italic; }
+.kingdom-app .rkd .rkd-term { display: inline; padding: 0; border: 0; border-radius: 0; text-decoration: underline dotted; text-underline-offset: 0.18em; text-decoration-thickness: 1px; background: none; color: inherit; font: inherit; font-weight: 800; cursor: help; }
+.kingdom-app .rkd-adds { flex: none; display: flex; gap: calc(8 * var(--u)); padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u)); }
+.kingdom-app .rkd .rkd-add {
+  --g2: max(12px, calc(20 * var(--u)));
+  flex: 1;
+  height: max(28px, calc(44 * var(--u)));
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--pale);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: max(14px, calc(20 * var(--u)));
+  cursor: pointer;
+}
+.kingdom-app .rkd .rkd-add:hover { background: #e8b651; }
+.kingdom-app .rkd .rkd-add[aria-disabled="true"] { border-color: #a98a5c; background: transparent; color: #7d6540; cursor: default; }
+
+.kingdom-app .rkd-rod { --g: max(10px, calc(18 * var(--u))); --g3: max(18px, calc(36 * var(--u))); flex: none; height: calc(78 * var(--u)); margin: calc(9 * var(--u)) calc(14 * var(--u)) 0; padding: 0 calc(8 * var(--u)); display: flex; gap: calc(8 * var(--u)); border-top: calc(6 * var(--u)) solid var(--rod); overflow: auto hidden; scrollbar-width: thin; scrollbar-color: #8d7448 transparent; }
+.kingdom-app .rkd-rod.is-long { height: calc(calc(78 * var(--u)) + 12px); }
+.kingdom-app .rkd .rkd-hung {
+  position: relative;
+  flex: 1 0 0;
+  min-width: max(86px, calc(96 * var(--u)));
+  height: 100%;
+  padding: 0 calc(6 * var(--u)) calc(9 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--pale);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - calc(10 * var(--u))), 0 100%);
+}
+.kingdom-app .rkd-rod.is-busy .rkd-hung { font-size: var(--t16); }
+.kingdom-app .rkd .rkd-hung:not(:disabled):hover { background: var(--entry); }
+.kingdom-app .rkd .rkd-hung:disabled { opacity: 1; cursor: default; }
+.kingdom-app .rkd-x { position: absolute; right: calc(7 * var(--u)); top: calc(7 * var(--u)); width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+.kingdom-app .rkd-space { position: relative; flex: 1 0 0; min-width: max(44px, calc(60 * var(--u))); padding-bottom: calc(9 * var(--u)); display: grid; place-items: center; }
+.kingdom-app .rkd-space.is-lit .rkd-dash path { fill: var(--pale); }
+
+.kingdom-app .rkd-finish { flex: none; height: calc(56 * var(--u)); margin-top: calc(10 * var(--u)); display: flex; align-items: center; justify-content: center; }
+.kingdom-app .rkd .rkd-done {
+  --gem: #dccb9d;
+  width: calc(300 * var(--u));
+  height: calc(52 * var(--u));
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(12 * var(--u));
+  border: calc(3 * var(--u)) solid var(--red);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--red);
+  font: inherit;
+  font-weight: 800;
+  font-size: max(15px, calc(22 * var(--u)));
+  cursor: pointer;
+}
+.kingdom-app .rkd .rkd-done.is-full { --gem: var(--red); background: var(--red); color: #f4e9c0; }
+.kingdom-app .rkd .rkd-done:hover { --gem: var(--deep); background: var(--deep); color: #f4e9c0; }
+.kingdom-app .rkd-done svg { width: calc(42 * var(--u)); height: calc(42 * var(--u)); }
+.kingdom-app .rkd .rkd-sealed { width: calc(62 * var(--u)); height: calc(62 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
+.kingdom-app .rkd .rkd-sealed:disabled { opacity: 1; cursor: default; }
+.kingdom-app .rkd-sealed svg { width: 100%; height: 100%; display: block; }
+
+.kingdom-app .rkd :focus-visible, .kingdom-app .rkd-header :focus-visible { outline: 2px solid #e8b651; outline-offset: -2px; }
+
+/* ---------- tooltips ---------- */
+.kingdom-app .rkd-tip {
+  position: absolute;
+  z-index: 60;
+  width: max-content;
+  max-width: max(220px, calc(280 * var(--u)));
+  padding: calc(9 * var(--u)) calc(13 * var(--u)) calc(11 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--pale);
+  color: var(--ink);
+  font-family: "RK Sans", sans-serif;
+  font-weight: 500;
+  font-size: max(13px, calc(17 * var(--u)));
+  line-height: 1.35;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.kingdom-app .rkd-tip strong { display: block; font-family: Marcellus, serif; font-weight: 400; font-size: 1.18em; line-height: 1.2; }
+.kingdom-app .rkd-tip svg { position: absolute; left: var(--tip-x); bottom: -12px; width: 20px; height: 12px; margin-left: -12px; overflow: visible; }
+.kingdom-app .rkd-tip svg path { fill: var(--pale); stroke: var(--ink); stroke-width: 2; }
+.kingdom-app .rkd-tip.is-below svg { bottom: auto; top: -12px; transform: rotate(180deg); }
+
+/* ---------- movement ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .kingdom-app .rkd-unroll { animation: rkd-unroll 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .kingdom-app .rkd .rkd-drop { animation: rkd-unroll 0.2s ease-out; }
+  .kingdom-app .rkd-press { animation: rkd-press 0.24s ease-in; }
+}
+@keyframes rkd-unroll {
+  from { clip-path: polygon(0 0, 100% 0, 100% 30%, 50% calc(30% - 12px), 0 30%); }
+}
+@keyframes rkd-press {
+  from { transform: scale(1.45); opacity: 0; }
+  70% { transform: scale(0.95); opacity: 1; }
+}

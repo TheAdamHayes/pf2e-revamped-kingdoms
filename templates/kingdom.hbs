@@ -1,39 +1,61 @@
 <div class="screen">
-  <header class="kingdom-header">
-    <div class="kingdom-header__photo"></div>
-    <div class="kingdom-header__overlay"></div>
-
+  <header class="rkd-header">
+    <div class="rkh-photo" aria-hidden="true"></div>
     {{#if isGM}}
-      <button type="button" class="kingdom-config-btn" data-action="openConfig" title="Configure Kingdom Data">&#9881;</button>
-      <button type="button" class="kingdom-config-btn kingdom-config-btn--pull" data-action="pullPlayersToScreen" title="Pull every connected player's Kingdom Management window to the front, jumped to the tab you're currently on">&#128226;</button>
+      <div class="rkh-gms">
+      <button type="button" class="rkh-gm" data-action="openConfig" title="Configure Kingdom Data"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+      <button type="button" class="rkh-gm" data-action="pullPlayersToScreen" title="Pull every connected player's Kingdom Management window to the front, jumped to the tab you're currently on"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></button>
+      </div>
     {{/if}}
 
-    <div class="reputation-panel" data-action="toggleFactionMenu" role="button" tabindex="0" aria-label="View faction reputation">
-      <div class="reputation-panel__tick reputation-panel__tick--1"></div>
-      <div class="reputation-panel__tick reputation-panel__tick--2"></div>
-      <div class="reputation-panel__tick reputation-panel__tick--3"></div>
-      <div class="reputation-panel__baseline"></div>
-      <div class="reputation-panel__tick reputation-panel__tick--4"></div>
-      <div class="reputation-panel__tick reputation-panel__tick--5"></div>
-      <div class="reputation-panel__tick reputation-panel__tick--6"></div>
-
-      {{#each factions}}
-        <div class="reputation-panel__crest reputation-panel__crest--{{this.slot}}" data-faction-id="{{this.id}}" style="top: {{this.topPercent}}%;" aria-label="{{this.name}} reputation"></div>
-      {{/each}}
+    <div class="rkh-left">
+      <div class="rkh-rep" data-action="toggleFactionMenu" data-term="Happiness" role="button" tabindex="0" aria-label="View faction reputation">
+        <i></i><i></i><i></i><i class="is-zero"></i><i></i><i></i><i></i>
+        {{#each factions}}
+          <div class="rkh-rep__crest {{#if this.drawn}}rkh-rep__crest--{{this.slot}}{{else}}rkh-rep__crest--own{{/if}}" data-faction-id="{{this.id}}" style="left: {{this.leftPercent}}%; top: {{this.topPercent}}%;{{#unless this.drawn}}{{#if this.portrait}} background-image: url('{{this.portrait}}');{{/if}}{{/unless}}" aria-label="{{this.name}} reputation"></div>
+        {{/each}}
+      </div>
+      <div class="rkh-links">
+        <button type="button" data-action="toggleBuildingsBrowser">Districts</button>
+        <button type="button" data-action="openResearchTree">Research</button>
+      </div>
     </div>
 
-    <button type="button" class="turn-chip {{#if isGM}}turn-chip--gm{{/if}}" data-action="showTurnReport" title="{{#if isGM}}Change the turn number, or see last turn's report{{else}}See the report from the end of last turn{{/if}}">
-      <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Turn {{kingdomTurn}}
-    </button>
+    <div class="rkh-title">
+      <h1>{{kingdomName}}</h1>
+      <button type="button" class="rkh-turn" data-action="showTurnReport" title="{{#if isGM}}Change the turn number, or see last turn's report{{else}}See the report from the end of last turn{{/if}}">Turn {{kingdomTurn}}</button>
+    </div>
 
-    <h1 class="kingdom-header__title">{{kingdomName}}</h1>
-
-    <button type="button" class="buildings-browser-btn" data-action="toggleBuildingsBrowser" title="View available buildings">&#127959;</button>
-    <button type="button" class="buildings-browser-btn" data-action="openResearchTree" title="Open the Research Tree">&#129504;</button>
-
-    <div class="stat-badge">
-      <span class="stat-badge__total">{{kw}} KW</span>
-      <span class="stat-badge__delta">+ {{kwDelta}} KW</span>
+    <div class="rkh-right">
+      <div class="rkh-coffer" data-term="KW" role="button" tabindex="0" aria-label="{{kw}} KW, {{kwDeltaSigned}} next turn">
+        <svg class="rkh-coffer__chest" viewBox="0 0 240 176" aria-hidden="true">
+        <rect x="30" y="160" width="22" height="12" fill="#2b231a"/><rect x="188" y="160" width="22" height="12" fill="#2b231a"/>
+        <path d="M22 80 L22 52 Q120 6 218 52 L218 80 Z" fill="#5a4329" stroke="#1e1912" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M23 66 Q120 24 217 66" fill="none" stroke="#483420" stroke-width="2"/>
+        <path d="M26 54 Q120 14 214 54" fill="none" stroke="#483420" stroke-width="2"/>
+        <path d="M22 52 Q120 6 218 52" fill="none" stroke="#3b3124" stroke-width="7" stroke-linecap="round"/>
+        <rect x="22" y="80" width="196" height="82" fill="#66492d" stroke="#1e1912" stroke-width="3"/>
+        <path d="M24 107 H216 M24 134 H216" stroke="#4f3820" stroke-width="2"/>
+        <rect x="18" y="74" width="204" height="12" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <rect x="18" y="152" width="204" height="12" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M44 34 Q50 31 58 28 L58 164 L44 164 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M182 28 Q190 31 196 34 L196 164 L182 164 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M18 74 V44 L40 38 V50 H30 V74 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M222 74 V44 L200 38 V50 H210 V74 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M18 164 V138 H30 V152 H44 V164 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M222 164 V138 H210 V152 H196 V164 Z" fill="#3b3124" stroke="#1e1912" stroke-width="2"/>
+        <path d="M12 104 Q6 118 12 132" fill="none" stroke="#3b3124" stroke-width="5" stroke-linecap="round"/>
+        <path d="M228 104 Q234 118 228 132" fill="none" stroke="#3b3124" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="51" cy="60" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="51" cy="98" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="51" cy="126" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="189" cy="60" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="189" cy="98" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="189" cy="126" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="24" cy="80" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="216" cy="80" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="24" cy="158" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/><circle cx="216" cy="158" r="2.6" fill="#c9a24e" stroke="#1e1912" stroke-width="1"/>
+        <rect x="92" y="44" width="56" height="16" rx="2" fill="#c9a24e" stroke="#1e1912" stroke-width="2"/><rect x="100" y="49" width="40" height="5" rx="2" fill="#1e1912"/>
+        <path d="M73 86 H167 V166 L120 154 L73 166 Z" fill="#1e1912" opacity=".45"/>
+        <path d="M76 86 H164 V163 L120 151 L76 163 Z" fill="url(#rkh-cloth)"/>
+        <path d="M120 72 L128 80 L120 88 L112 80 Z" fill="#8A1C1C" stroke="#1e1912" stroke-width="1.5"/>
+        <defs><linearGradient id="rkh-cloth" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F0E4C0"/><stop offset="1" stop-color="#D9C693"/></linearGradient></defs>
+        </svg>
+        <span class="rkh-coffer__kw"><b>{{kw}}</b><small>KW</small></span>
+        <span class="rkh-coffer__coin">{{kwDeltaSigned}}</span>
+        <span class="rkh-coffer__mark" hidden></span>
 
       <div class="kw-breakdown" hidden>
         <h4>Next Turn</h4>
@@ -61,11 +83,12 @@
           <button type="button" data-action="saveKw">Save</button>
         </div>
       {{/if}}
+      </div>
     </div>
 
-    <nav class="tab-bar" aria-label="Kingdom stages">
+    <nav class="rkh-tabs" aria-label="Kingdom stages">
       {{#each tabs}}
-        <button type="button" class="tab {{#if this.active}}tab--active{{else}}tab--ghost{{/if}}" data-view="{{this.key}}">{{this.label}}</button>
+        <button type="button" class="rkh-tab {{#if this.active}}is-active{{/if}}" data-view="{{this.key}}" {{#if this.active}}aria-current="step"{{/if}}>{{this.label}}</button>
       {{/each}}
     </nav>
   </header>
@@ -96,7 +119,7 @@
           {{#if this.mood}}<div class="faction-menu__mood" data-mood>{{this.mood}}</div>{{/if}}
           {{#if this.isMain}}<div class="faction-menu__tax-badge" title="Set by the Treasurer's Set Taxes action">Taxes: {{this.taxLabel}}</div>{{/if}}
           <div class="faction-card__actions">
-            {{#if this.leaderName}}
+            {{#if @root.showLeaders}}{{#if this.leaderName}}
               <div class="faction-leader">
                 {{#if this.leaderPortrait}}<span class="faction-leader__portrait" style="background-image:url('{{this.leaderPortrait}}');"></span>{{/if}}
                 <div class="faction-leader__text">
@@ -104,7 +127,7 @@
                   {{#if this.leaderQuote}}<q>{{this.leaderQuote}}</q>{{/if}}
                 </div>
               </div>
-            {{/if}}
+            {{/if}}{{/if}}
             {{#if this.agenda}}<p class="faction-menu__agenda">{{this.agenda}}</p>{{/if}}
             {{#if this.rivalName}}<p class="faction-menu__rival">At odds with {{this.rivalName}}</p>{{/if}}
             {{#if this.hasLadder}}
@@ -206,8 +229,9 @@
     </div>
   </div>
 
-  <!-- DECIDE: the kingdom's domains, loaded from world settings. -->
-  <section class="card-row" data-view-panel="decide" aria-label="Domains" {{#unless showDecide}}hidden{{/unless}}>
+  <!-- DECIDE: one hanging banner per role. Drawn by decide.js, so a pick
+       redraws only the banners and never the whole window. -->
+  <section class="rkd-stage" data-view-panel="decide" aria-label="Decide" {{#unless showDecide}}hidden{{/unless}}>
     {{#if hasPetitions}}
       <aside class="petition-board" aria-label="Petitions">
         <h2 class="petition-board__title">Petitions</h2>
@@ -230,51 +254,10 @@
         {{/each}}
       </aside>
     {{/if}}
-    {{#each domains}}
-      <article class="faction-card" data-domain-id="{{this.id}}">
-        <div class="faction-card__banner-top"></div>
-        <div class="faction-card__portrait {{#if this.remote}}faction-card__portrait--remote{{/if}}" {{#if this.portrait}}style="background-image:url('{{this.portrait}}');"{{/if}}></div>
-        <h2 class="faction-card__title">{{this.name}}</h2>
-        <div class="faction-card__tags">
-          {{#each this.tags}}<span>{{this}}</span>{{/each}}
-        </div>
-        <div class="faction-card__actions">
-          {{#each this.abilities}}
-            <div class="faction-card__ability">
-              <h3 class="faction-card__ability-title">
-                {{#each this.costsForDisplay}}<span class="act-icon" role="img" aria-label="{{this.value}} action">{{this.value}}</span>{{#unless this.isLast}}<span class="act-sep">/</span>{{/unless}}{{/each}}
-                <span>{{this.title}}</span>
-              </h3>
-              {{{this.description}}}
-            </div>
-          {{/each}}
-          {{#if this.note}}<p class="faction-card__note">{{this.note}}</p>{{/if}}
-        </div>
-      </article>
-    {{/each}}
-  </section>
-
-  <!-- SELECT: a static shell — content is built by kingdom.js when a
-       domain is clicked, entirely via DOM methods (no re-render), for
-       performance. Universal actions are appended into the pool here too,
-       never shown on the Decide cards above. -->
-  <section class="page-view select-view" data-view-panel="select" aria-label="Choose actions" hidden>
-    <div class="select-sheet">
-      <button type="button" class="select-back" data-action="selectBack">&larr; Back</button>
-
-      <header class="select-head">
-        <div class="select-head__portrait" id="select-portrait"></div>
-        <h2 class="select-head__title" id="select-title"></h2>
-      </header>
-
-      <div class="select-body">
-        <div class="select-pool" id="select-pool" aria-label="Available actions"></div>
-        <div class="select-divider" aria-hidden="true"></div>
-        <div class="select-slots">
-          <div class="slot-grid" id="slot-grid"></div>
-          <button type="button" class="confirm-btn" id="confirm-btn" data-action="confirmActions" disabled>Confirm</button>
-        </div>
-      </div>
+    <div class="rkd-row-wrap">
+      <div class="rkd"></div>
+      <button type="button" class="rkd-slide rkd-slide--back" aria-label="Previous roles" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 L2 10 L10 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <button type="button" class="rkd-slide rkd-slide--on" aria-label="More roles" hidden><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2 L10 10 L2 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
     </div>
   </section>
 

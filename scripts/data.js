@@ -1,3 +1,5 @@
+import { DEFAULT_HIDDEN_KINDS } from "./hidden-things.js";
+
 export const MODULE_ID = "pf2e-revamped-kingdoms";
 
 /* A safe, always-available placeholder — a core Foundry icon, not
@@ -418,10 +420,11 @@ export const MERCHANT_CREDIT_LADDER = { ...DEFAULT_FACTIONS.find((f) => f.id ===
 
 export const DEFAULT_KINGDOM_STATE = { kw: 10, kwDelta: 1 };
 
+/* happinessLimit is how far each level can push a faction (see Set Taxes). */
 export const TAX_LEVELS = {
-  relief: { label: "Relief", kw: -2, happiness: 1 },
-  standard: { label: "Standard", kw: 1, happiness: -1 },
-  aggressive: { label: "Aggressive", kw: 2, happiness: -2 }
+  relief: { label: "Relief", kw: -2, happiness: 1, happinessLimit: 2 },
+  standard: { label: "Standard", kw: 1, happiness: -1, happinessLimit: -1 },
+  aggressive: { label: "Aggressive", kw: 2, happiness: -2, happinessLimit: -3 }
 };
 
 export const DEFAULT_FACTION_TAXES = {};
@@ -943,6 +946,9 @@ export function registerSettings() {
     default: DEFAULT_RESOLVE_STATE
   });
 
+  // Who holds which role and what they've picked this turn (see decide.js)
+  game.settings.register(MODULE_ID, "decideState", { scope: "world", config: false, type: Object, default: { seats: {}, ops: [] } });
+
   game.settings.register(MODULE_ID, "kingdomName", {
     scope: "world",
     config: false,
@@ -1124,6 +1130,15 @@ export function registerSettings() {
   // End-of-turn report: a snapshot of the kingdom taken when a turn
   // starts (so the report can say what changed during it), and the last
   // report itself, which every client shows once.
+  // Whoever this turn's event is about, and the three-turn tutorial.
+  game.settings.register(MODULE_ID, "eventKeyPerson", { scope: "world", config: false, type: String, default: "" });
+  game.settings.register(MODULE_ID, "tutorial", { scope: "world", config: false, type: Object, default: {} });
+  // Things waiting to be found on the map: the kinds the GM has made, and
+  // where each one is hidden.
+  game.settings.register(MODULE_ID, "hiddenKinds", { scope: "world", config: false, type: Array, default: DEFAULT_HIDDEN_KINDS });
+  game.settings.register(MODULE_ID, "roads", { scope: "world", config: false, type: Array, default: [] });
+  game.settings.register(MODULE_ID, "hiddenHexes", { scope: "world", config: false, type: Array, default: [] });
+
   game.settings.register(MODULE_ID, "turnBaseline", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, "lastTurnReport", { scope: "world", config: false, type: Object, default: {} });
 
@@ -1188,6 +1203,14 @@ export function getResolveState() {
 
 export async function setResolveState(state) {
   await game.settings.set(MODULE_ID, "resolveState", state);
+}
+
+export function getDecideState() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "decideState") ?? { seats: {}, ops: [] });
+}
+
+export async function setDecideState(state) {
+  await game.settings.set(MODULE_ID, "decideState", state);
 }
 
 export function getKingdomName() {
@@ -1456,4 +1479,33 @@ export function getPatchLog() {
 }
 export async function setPatchLog(list) {
   await game.settings.set(MODULE_ID, "patchLog", (list ?? []).slice(-30));
+}
+
+/** [{ key, i, j, sceneId }]. Roads built before they had their own list
+ *  were saved as districts; they still count. */
+export function getRoads() {
+  const own = foundry.utils.deepClone(game.settings.get(MODULE_ID, "roads") ?? []);
+  const have = new Set(own.map((r) => r.key));
+  for (const p of game.settings.get(MODULE_ID, "placedBuildings") ?? []) {
+    if (p.buildingId === "road" && !have.has(p.key)) own.push({ key: p.key, i: p.i, j: p.j, sceneId: p.sceneId ?? null, old: true });
+  }
+  return own;
+}
+export async function setRoads(list) {
+  await game.settings.set(MODULE_ID, "roads", list.filter((r) => !r.old));
+}
+
+/** The kinds of thing that can be found on the map. */
+export function getHiddenKinds() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "hiddenKinds") ?? []);
+}
+export async function setHiddenKinds(list) {
+  await game.settings.set(MODULE_ID, "hiddenKinds", list);
+}
+/** [{ key, kind, known, byHand, fight, sceneId }] */
+export function getHiddenHexes() {
+  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "hiddenHexes") ?? []);
+}
+export async function setHiddenHexes(list) {
+  await game.settings.set(MODULE_ID, "hiddenHexes", list);
 }

@@ -402,7 +402,7 @@
           </details>
 
           <details class="kc-section" data-remember="event-people">
-            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="kc-section__text"><span class="kc-section__title">Who's involved</span><span class="kc-section__desc">Their leaders appear on the event screen</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
+            <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="kc-section__text"><span class="kc-section__title">Who's involved</span><span class="kc-section__desc">They appear on the event screen</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
             <div class="kc-section__body">
               <fieldset class="kc-chips">
                 <legend class="kc-sr">Factions in this event</legend>
@@ -896,6 +896,7 @@
             </div>
           </details>
 
+          {{#if @root.showLeaders}}
           <details class="kc-section" data-remember="faction-leader">
             <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-user-tie"></i></span><span class="kc-section__text"><span class="kc-section__title">Leader</span><span class="kc-section__desc">Who speaks for them in events</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
             <div class="kc-section__body">
@@ -913,6 +914,7 @@
               <label>Something they'd say<input type="text" id="faction-leader-quote" value="{{editingFaction.leaderQuote}}"></label>
             </div>
           </details>
+          {{/if}}
 
           <details class="kc-section" data-remember="faction-goals">
             <summary><span class="kc-section__icon" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span><span class="kc-section__text"><span class="kc-section__title">Goals &amp; rivals</span><span class="kc-section__desc">What they want and who they clash with</span></span><i class="fa-solid fa-chevron-down kc-section__chev" aria-hidden="true"></i></summary>
@@ -1005,7 +1007,7 @@
         <div class="kc-blank">
           <i class="fa-solid fa-flag" aria-hidden="true"></i>
           <h2>Factions</h2>
-          <p>The groups in and around your kingdom, their leaders, and how they react as their mood changes.</p>
+          <p>The groups in and around your kingdom, and how they react as their mood changes.</p>
           <p class="kc-hint">Pick one on the left, or start a new one.</p>
           <button type="button" class="kc-primary" data-action="newFaction"><i class="fa-solid fa-plus" aria-hidden="true"></i> New faction</button>
         </div>
@@ -1060,7 +1062,7 @@
           <button type="button" class="kc-toolbtn" data-action="exportBackup"><i class="fa-solid fa-download" aria-hidden="true"></i> Download a backup</button>
           <button type="button" class="kc-toolbtn" data-action="importBackup"><i class="fa-solid fa-upload" aria-hidden="true"></i> Restore a backup</button>
           <button type="button" class="kc-toolbtn" data-action="applyBalanceUpdate" title="Patch this world with the December 2026 balance changes. You pick which ones."><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Apply balance update</button>
-          <button type="button" class="kc-toolbtn" data-action="addFactionPack" title="Leaders, rivals, ladders and favours for your factions, plus Oleg, the Sootscales, Restov and some events. Only fills in empty fields."><i class="fa-solid fa-box-open" aria-hidden="true"></i> Add the Faction Pack</button>
+          <button type="button" class="kc-toolbtn" data-action="addFactionPack" title="Rivals, ladders and favours for your factions, plus Oleg, the Sootscales, Restov and some events. Only fills in empty fields."><i class="fa-solid fa-box-open" aria-hidden="true"></i> Add the Faction Pack</button>
         </div>
       </section>
 

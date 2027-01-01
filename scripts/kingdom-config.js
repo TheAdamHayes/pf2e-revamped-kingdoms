@@ -34,7 +34,7 @@ import {
   setActiveEventPage,
   setActiveEventChoice
 } from "./data.js";
-import { refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, openOrFocusKingdomApp } from "./kingdom.js";
+import { focusOrOpen, refreshAllKingdomApps, registerModuleWindow, unregisterModuleWindow, openOrFocusKingdomApp } from "./kingdom.js";
 import { rollInspiration } from "./inspiration.js";
 import { runBalanceUpdate } from "./balance-update.js";
 import { mountRichText } from "./rich-text.js";
@@ -51,7 +51,9 @@ import {
   normalizeEffect,
   tierOf,
   clampHappiness,
-  memoryKey
+  memoryKey,
+  SHOW_LEADERS,
+  leaderOf
 } from "./factions.js";
 import { PACK_FACTIONS, PACK_EVENTS, guessMatch, applyPack } from "./faction-pack.js";
 
@@ -262,6 +264,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
     context.ignoreGmKwCosts = getIgnoreGmKwCosts();
 
     context.section = this.#section;
+    context.showLeaders = SHOW_LEADERS;
     context.toolsActive = this.#section === "tools";
     context.domainsActive = this.#section === "domains";
     context.eventsActive = this.#section === "events";
@@ -349,7 +352,7 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
         ...f,
         active: this.#editingFaction?.id === f.id,
         tierShort: TIER_SHORT[tier.id] ?? tier.id,
-        search: search(f.name, f.leaderName, TIER_SHORT[tier.id])
+        search: search(f.name, leaderOf(f).name, TIER_SHORT[tier.id])
       };
     });
     context.tierChoices = FACTION_TIERS;
@@ -1507,10 +1510,16 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
       effectLow: ladder[range.min] ?? "",
       ladder,
       ladderRule: LADDER_RULES.some((r) => r.id === val("#faction-ladder-rule")) ? val("#faction-ladder-rule") : "",
-      leaderName: val("#faction-leader-name"),
-      leaderTitle: val("#faction-leader-title"),
-      leaderPortrait: val("#faction-leader-portrait"),
-      leaderQuote: val("#faction-leader-quote"),
+      // While leaders are switched off the form has no boxes for them, so
+      // whatever is already saved is left alone.
+      ...(SHOW_LEADERS
+        ? {
+            leaderName: val("#faction-leader-name"),
+            leaderTitle: val("#faction-leader-title"),
+            leaderPortrait: val("#faction-leader-portrait"),
+            leaderQuote: val("#faction-leader-quote")
+          }
+        : {}),
       agenda: val("#faction-agenda"),
       rivalId: val("#faction-rival") || null,
       favour:
@@ -2246,39 +2255,51 @@ export class KingdomConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /* ---------------------------------------------------------------- */
 
   static async #onAddFactionPack() {
-    if (!game.user.isGM) return;
-    const factions = this.#factions;
-    const tierLabel = { main: "main faction", minor: "minor faction", patron: "patron" };
-    const rows = PACK_FACTIONS.map((pf) => {
-      const guess = guessMatch(pf, factions);
-      const options = [
-        `<option value="new"${guess === "new" ? " selected" : ""}>Add it as a new faction</option>`,
-        `<option value="skip">Leave it out</option>`,
-        ...factions.map(
-          (f) => `<option value="${escapeHTML(f.id)}"${guess === f.id ? " selected" : ""}>Fill in my "${escapeHTML(f.name)}"</option>`
-        )
-      ].join("");
-      return `<div class="form-group"><label>${escapeHTML(pf.data.name)} <span class="kc-field-hint">(${tierLabel[pf.data.tier]}, led by ${escapeHTML(pf.data.leaderName)})</span></label><select name="${pf.key}">${options}</select></div>`;
-    }).join("");
-
-    const mapping = await foundry.applications.api.DialogV2.prompt({
-      window: { title: "Add the Faction Pack" },
-      classes: ["pf2e-rk-dialog"],
-      position: { width: 560 },
-      content: `<p>This gives your factions leaders, rivals, ladders and favours, and adds ${PACK_EVENTS.length} events, petitions and faction stories.</p><p>It only fills in fields that are empty, so anything you've already written stays as it is. New factions start outside the kingdom until an event (or you) brings them in.</p>${rows}`,
-      ok: {
-        label: "Add it",
-        callback: (event, button) => Object.fromEntries(PACK_FACTIONS.map((pf) => [pf.key, button.form.elements[pf.key]?.value ?? "new"]))
-      },
-      rejectClose: false
-    }).catch(() => null);
-    if (!mapping) return;
-
-    const result = await applyPack(mapping);
+    if (!(await askFactionPack())) return;
     KingdomConfigApp.#broadcastChange();
     this.render();
-    ui.notifications.info(
-      `Faction Pack added: ${result.factionsFilled} faction(s) filled in, ${result.factionsAdded} new, ${result.eventsAdded} event(s) added.`
-    );
   }
+
+  /** Opens on one of its tabs: everything the new desks don't show. */
+  static openAt(section) {
+    KingdomConfigApp.#lastSection = section;
+    return focusOrOpen(KingdomConfigApp);
+  }
+}
+
+/** Asks which of the world's factions each pack faction matches, then adds it. */
+export async function askFactionPack() {
+  if (!game.user.isGM) return;
+  const factions = getFactions();
+  const tierLabel = { main: "main faction", minor: "minor faction", patron: "patron" };
+  const rows = PACK_FACTIONS.map((pf) => {
+    const guess = guessMatch(pf, factions);
+    const options = [
+      `<option value="new"${guess === "new" ? " selected" : ""}>Add it as a new faction</option>`,
+      `<option value="skip">Leave it out</option>`,
+      ...factions.map(
+        (f) => `<option value="${escapeHTML(f.id)}"${guess === f.id ? " selected" : ""}>Fill in my "${escapeHTML(f.name)}"</option>`
+      )
+    ].join("");
+    return `<div class="form-group"><label>${escapeHTML(pf.data.name)} <span class="kc-field-hint">(${tierLabel[pf.data.tier]}${SHOW_LEADERS ? `, led by ${escapeHTML(pf.data.leaderName)}` : ""})</span></label><select name="${pf.key}">${options}</select></div>`;
+  }).join("");
+
+  const mapping = await foundry.applications.api.DialogV2.prompt({
+    window: { title: "Add the Faction Pack" },
+    classes: ["pf2e-rk-dialog"],
+    position: { width: 560 },
+    content: `<p>This gives your factions ${SHOW_LEADERS ? "leaders, " : ""}rivals, ladders and favours, and adds ${PACK_EVENTS.length} events, petitions and faction stories.</p><p>It only fills in fields that are empty, so anything you've already written stays as it is. New factions start outside the kingdom until an event (or you) brings them in.</p>${rows}`,
+    ok: {
+      label: "Add it",
+      callback: (event, button) => Object.fromEntries(PACK_FACTIONS.map((pf) => [pf.key, button.form.elements[pf.key]?.value ?? "new"]))
+    },
+    rejectClose: false
+  }).catch(() => null);
+  if (!mapping) return;
+
+  const result = await applyPack(mapping);
+  ui.notifications.info(
+    `Faction Pack added: ${result.factionsFilled} faction(s) filled in, ${result.factionsAdded} new, ${result.eventsAdded} event(s) added.`
+  );
+  return true;
 }

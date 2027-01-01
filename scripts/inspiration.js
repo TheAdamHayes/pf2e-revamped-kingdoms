@@ -98,7 +98,7 @@ export const TROUBLE = [
 export const TWIST = [
   "Someone in town is paying them to stir things up.",
   "This is the third time it's happened this season.",
-  "One of the faction leaders knows more than they're saying.",
+  "One of the factions knows more than they're saying.",
   "Whatever they want, they need it before the next full moon.",
   "They're telling the truth, just not all of it.",
   "A rival kingdom is watching to see how you handle it.",

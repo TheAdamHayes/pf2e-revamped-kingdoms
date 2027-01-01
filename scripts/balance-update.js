@@ -94,7 +94,7 @@ export const BALANCE_CHANGES = [
   },
   {
     id: "decoration",
-    label: "Decoration: +1 mood once when built (to +2), not every turn",
+    label: "Decoration: +1 happiness once when built (to +2), not every turn",
     async apply(log) {
       const buildings = getBuildings();
       const deco = buildings.find((b) => b.id === "decoration");
@@ -230,7 +230,7 @@ export const BALANCE_CHANGES = [
   {
     id: "merchant-credit",
     label: "Give the Merchants the credit ladder (automated)",
-    detail: "Replaces their mood ladder with the credit ladder and switches on its automation: ±1 KW, a 5 KW line of credit at +2, loans called in at -2, a half-price building at +3.",
+    detail: "Replaces their happiness ladder with the credit ladder and switches on its automation: ±1 KW, a 5 KW line of credit at +2, loans called in at -2, a half-price building at +3.",
     available: () => !!findMerchants(getFactions()),
     unavailableText: "No Merchants faction found in this world.",
     async apply(log) {
@@ -335,7 +335,12 @@ export async function runBalanceUpdate() {
     rejectClose: false
   }).catch(() => null);
   if (!picked?.length) return null;
+  return applyBalance(picked);
+}
 
+/** Applies the chosen changes, in order, and returns what was done. */
+export async function applyBalance(picked) {
+  if (!game.user.isGM || !picked?.length) return null;
   const log = [];
   const ctx = { domains: getDomains() };
   const domainChanges = new Set(["levy", "general", "warden", "magister", "architect"]);

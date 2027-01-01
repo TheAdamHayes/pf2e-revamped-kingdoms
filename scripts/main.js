@@ -3,9 +3,13 @@ import {
     refreshAllKingdomApps,
     openOrFocusKingdomApp,
     focusOrOpen,
-    applyResolveOp
+    commitDecideOp,
+    rejectDecideOp,
+    kingdomWindow
 } from "./kingdom.js";
+import { receiveOp } from "./ops.js";
 import { KingdomConfigApp } from "./kingdom-config.js";
+import { openConfig } from "./ui/config-view.js";
 import { ResearchTreeApp, refreshAllResearchApps } from "./research.js";
 import { ensureTurnBaseline } from "./turn-report.js";
 import { animateRichText } from "./rich-text.js";
@@ -65,28 +69,31 @@ import {
     getQueuedEvents,
     setQueuedEvents,
     getKingdomTurn,
-    setKingdomTurn
+    setKingdomTurn,
+    getRoads,
+    setRoads,
+    getHiddenKinds,
+    setHiddenKinds,
+    getHiddenHexes,
+    setHiddenHexes,
+    getDecideState,
+    setDecideState,
+    getResolveState,
+    setResolveState
 } from "./data.js";
 import {
-    claimHex,
-    buildDistrict,
-    destroyDistrict,
-    unclaimHex,
     unlockAllTiles,
     recenterAllDistrictTiles,
     clearHexOverlays,
-    reduceBuildTime,
-    markReconnoitered,
-    upgradeBuilding,
-    moveDistrict,
-    levelUpStore,
-    manageBankStorage,
     clearReconMarkers,
-    applyTransformation,
     completeDueTransformations,
+    refreshOverlays,
     initHoverTooltips,
     registerKingdomControls
 } from "./hexes.js";
+import { leaveMap, startMapJob } from "./ui/map-view.js";
+import { startTutorial } from "./ui/tutorial-part.js";
+import { showJoined } from "./ui/joined-view.js";
 
 /** Builds the full exportable snapshot of this world's kingdom data —
  *  everything needed to recreate the game state exactly, not just the
@@ -118,7 +125,9 @@ function buildFullSnapshot() {
             bonusActionSlots: getBonusActionSlots(),
             questlineProgress: getQuestlineProgress(),
             turn: getKingdomTurn(),
-            memories: getMemories()
+            memories: getMemories(),
+            decide: getDecideState(),
+            resolve: getResolveState()
         },
         leadership: {
             domains: getDomains()
@@ -140,6 +149,9 @@ function buildFullSnapshot() {
         map: {
             claimedHexes: getClaimedHexes(),
             placedBuildings: getPlacedBuildings(),
+            roads: getRoads(),
+            hiddenKinds: getHiddenKinds(),
+            hiddenHexes: getHiddenHexes(),
             reconnoiteredHexes: getReconnoiteredHexes()
         },
         research: {
@@ -183,6 +195,12 @@ async function restoreBackup(snapshot) {
         if (typeof kingdom?.bonusActionSlots === "number") await setBonusActionSlots(kingdom.bonusActionSlots);
         if (kingdom?.questlineProgress) await setQuestlineProgress(kingdom.questlineProgress);
         if (typeof kingdom?.turn === "number") await setKingdomTurn(kingdom.turn);
+        // Picks and the Resolve timeline go back together, so a sealed
+        // banner never loses the actions it sealed.
+        if (kingdom?.decide?.seats && kingdom?.resolve?.entries) {
+            await setDecideState(kingdom.decide);
+            await setResolveState(kingdom.resolve);
+        }
         if (Array.isArray(kingdom?.memories)) await setMemories(kingdom.memories);
         if (Array.isArray(factions?.petitions)) await setPetitions(factions.petitions);
         if (Array.isArray(events?.queued)) await setQueuedEvents(events.queued);
@@ -198,6 +216,9 @@ async function restoreBackup(snapshot) {
         if (transformations) await setTransformations(transformations);
         if (map?.claimedHexes) await setClaimedHexes(map.claimedHexes);
         if (map?.placedBuildings) await setPlacedBuildings(map.placedBuildings);
+        if (Array.isArray(map?.roads)) await setRoads(map.roads);
+        if (Array.isArray(map?.hiddenKinds)) await setHiddenKinds(map.hiddenKinds);
+        if (Array.isArray(map?.hiddenHexes)) await setHiddenHexes(map.hiddenHexes);
         if (map?.reconnoiteredHexes) await setReconnoiteredHexes(map.reconnoiteredHexes);
         if (research?.nodes) await setResearchNodes(research.nodes);
         if (research?.regions) await setResearchRegions(research.regions);
@@ -253,23 +274,31 @@ Hooks.once("init", () => {
         // All three bring an already-open window forward instead of
         // making a second copy of it.
         open: () => openOrFocusKingdomApp(),
-        openConfig: () => focusOrOpen(KingdomConfigApp),
-        openResearchTree: () => focusOrOpen(ResearchTreeApp),
-        claimHex,
-        buildDistrict,
-        destroyDistrict,
-        unclaimHex,
+        openConfig: (section) => openConfig(section),
+        openFullConfig: (section) => KingdomConfigApp.openAt(section ?? "domains"),
+        openResearchTree: () => (game.user.isGM ? openConfig("research") : openOrFocusKingdomApp().view.setState({ pane: "r" })),
+        openFullResearchTree: () => focusOrOpen(ResearchTreeApp),
+        // Jobs on the map. Used by GM Tools, and kept under their old
+        // names for anyone with a macro that calls them.
+        startMapJob,
+        claimHex: (o) => startMapJob("claim", null, { free: !!o?.ignoreCost }),
+        buildDistrict: (o) => startMapJob("build", null, { free: !!o?.ignoreCost }),
+        destroyDistrict: () => startMapJob("destroy", null, { free: true }),
+        unclaimHex: () => startMapJob("unclaim", null, { free: true }),
+        reduceBuildTime: () => startMapJob("expedite"),
+        markReconnoitered: () => startMapJob("explore"),
+        upgradeBuilding: () => startMapJob("upgrade"),
+        moveDistrict: () => startMapJob("move"),
+        levelUpStore: () => startMapJob("store"),
+        manageBankStorage: () => startMapJob("bank"),
+        applyTransformation: () => startMapJob("transform"),
+        startTutorial: () => startTutorial(openOrFocusKingdomApp),
+        hiddenThings: () => startMapJob("hidden"),
+        leaveMap,
         unlockAllTiles,
         recenterAllDistrictTiles,
         clearHexOverlays,
-        reduceBuildTime,
-        markReconnoitered,
-        upgradeBuilding,
-        moveDistrict,
-        levelUpStore,
-        manageBankStorage,
         clearReconMarkers,
-        applyTransformation,
         completeDueTransformations,
         restoreBackup,
         // Exposed so an exported backup macro/file-export can pull the full
@@ -294,15 +323,21 @@ Hooks.once("ready", () => {
     // client's open Kingdom window(s) refresh automatically — no one needs
     // to reload the page for new domains/events to show up.
     game.socket.on(`module.${MODULE_ID}`, async (payload) => {
-        if (payload?.action === "resolveOp") {
-            // A player confirmed or reordered actions. Only one client —
-            // the active GM's — saves it, so it isn't applied twice.
-            if (game.user !== game.users.activeGM) return;
-            const changed = await applyResolveOp(payload.op);
-            if (changed) {
-                refreshAllKingdomApps();
-                game.socket.emit(`module.${MODULE_ID}`, { action: "refresh" });
-            }
+        if (payload?.action === "op") {
+            // A player pressed something. Only one computer, the active
+            // GM's, makes the change, so it can't happen twice.
+            if (game.user === game.users.activeGM) await receiveOp(payload.op);
+        } else if (payload?.action === "decideOp") {
+            if (game.user === game.users.activeGM) await commitDecideOp(payload.op);
+        } else if (payload?.action === "decide") {
+            refreshAllKingdomApps();
+            if (payload.rejected) rejectDecideOp(payload.rejected);
+        } else if (payload?.action === "refused") {
+            if (payload.user === game.user.id) ui.notifications.warn(payload.why);
+        } else if (payload?.action === "news") {
+            Hooks.callAll("rkNews", payload.news);
+        } else if (payload?.action === "whisper") {
+            kingdomWindow()?.view.hearWhisper(payload.whisper);
         } else if (payload?.action === "refresh") {
             refreshAllKingdomApps();
             refreshAllResearchApps();
@@ -315,6 +350,8 @@ Hooks.once("ready", () => {
         }
     });
 
+    // A faction moving in is worth stopping for, whatever screen is open.
+    Hooks.on("rkNews", (news) => news.type === "join" && showJoined(news.faction));
     initHoverTooltips();
 
     // The end-of-turn report compares against a snapshot taken when the

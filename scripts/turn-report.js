@@ -70,6 +70,15 @@ export async function recordGmAdjustment(delta) {
   await setTurnBaseline(baseline);
 }
 
+/** Notes what a KW change was for, so the report can list it by name. */
+export async function noteKw(label, kw) {
+  if (!kw || !game.user?.isGM) return;
+  const baseline = getTurnBaseline();
+  if (baseline?.turn !== getKingdomTurn()) return;
+  (baseline.ledger ??= []).push({ label, kw });
+  await setTurnBaseline(baseline);
+}
+
 const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 const toneOf = (n) => (n > 0 ? "good" : n < 0 ? "bad" : "neutral");
 
@@ -83,15 +92,20 @@ export function duringTurnRows(before, now) {
   if (gmAdjust) {
     rows.push({ icon: "fa-pen-to-square", label: "GM adjustments", value: gmAdjust, unit: "KW", tone: "neutral" });
   }
-  const kwChange = now.kw - (before.kw ?? now.kw) - gmAdjust;
-  if (kwChange) {
-    rows.push({
-      icon: "fa-coins",
-      label: kwChange > 0 ? "KW earned from actions and events" : "KW spent on actions and events",
-      value: kwChange,
-      unit: "KW",
-      tone: toneOf(kwChange)
-    });
+  const named = new Map();
+  for (const { label, kw } of before.ledger ?? []) {
+    const r = named.get(label) ?? { kw: 0, times: 0 };
+    r.kw += Number(kw) || 0;
+    r.times += 1;
+    named.set(label, r);
+  }
+  let rest = now.kw - (before.kw ?? now.kw) - gmAdjust;
+  for (const [label, r] of named) {
+    rest -= r.kw;
+    if (r.kw) rows.push({ icon: "fa-coins", label, detail: r.times > 1 ? `\u00d7${r.times}` : undefined, value: r.kw, unit: "KW", tone: toneOf(r.kw) });
+  }
+  if (rest) {
+    rows.push({ icon: "fa-coins", label: rest > 0 ? "KW earned from actions and events" : "KW spent on actions and events", value: rest, unit: "KW", tone: toneOf(rest) });
   }
 
   const rpChange = now.research - (before.research ?? now.research);
@@ -176,135 +190,13 @@ function markSeen(id) {
   }
 }
 
-function rowHTML(row, i) {
-  const value =
-    typeof row.value === "number"
-      ? `<span class="rk-report__value rk-report__value--${row.tone}">${signed(row.value)}${row.unit ? ` <small>${escapeHTML(row.unit)}</small>` : ""}</span>`
-      : row.count
-        ? `<span class="rk-report__value rk-report__value--${row.tone}">&times;${row.count}</span>`
-        : `<span class="rk-report__value rk-report__value--${row.tone}"><i class="fa-solid ${row.tone === "bad" ? "fa-xmark" : "fa-check"}" aria-hidden="true"></i></span>`;
-  return `<li class="rk-report__row rk-report__row--${row.tone}" style="--i:${i}">
-    <span class="rk-report__icon" aria-hidden="true"><i class="fa-solid ${escapeHTML(row.icon ?? "fa-circle")}"></i></span>
-    <span class="rk-report__label">${escapeHTML(row.label)}${row.detail ? `<small>${escapeHTML(row.detail)}</small>` : ""}</span>
-    ${value}
-  </li>`;
+/** Whether this person still has the newest report to read. */
+export function reportWaiting(report = getLastTurnReport()) {
+  return !!report?.id && seenReportId() !== report.id;
 }
-
-/** Shows the latest report over the Kingdom window if this client hasn't
- *  seen it yet. `onDone` runs when the player moves on. */
-export function maybeShowTurnReport(rootEl, onDone) {
-  const report = getLastTurnReport();
-  if (!report?.id || !rootEl) return;
-  if (seenReportId() === report.id) return;
-  if (rootEl.querySelector(".rk-report")) return;
-  showTurnReport(rootEl, report, onDone);
-}
-
-export function showTurnReport(rootEl, report, onDone) {
-  let i = 0;
-  const sections = (report.sections ?? [])
-    .filter((s) => s.rows?.length)
-    .map(
-      (s) => `<section class="rk-report__section">
-        <h3>${escapeHTML(s.title)}</h3>
-        <ul>${s.rows.map((r) => rowHTML(r, i++)).join("")}</ul>
-      </section>`
-    )
-    .join("");
-  const kwStart = report.kwStart;
-  const kwEnd = report.kwEnd ?? 0;
-  const net = typeof kwStart === "number" ? kwEnd - kwStart : null;
-
-  const overlay = document.createElement("div");
-  overlay.className = "rk-report";
-  overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-labelledby", "rk-report-title");
-  overlay.style.setProperty("--rows", String(i));
-  overlay.innerHTML = `
-    <div class="rk-report__panel">
-      <header class="rk-report__head">
-        <span class="rk-report__kicker">${escapeHTML(report.kingdomName ?? "The kingdom")} &middot; Turn ${report.turn}</span>
-        <h2 id="rk-report-title">End of turn ${report.turn}</h2>
-      </header>
-      <div class="rk-report__ledger">
-        ${sections || `<p class="rk-report__quiet">A quiet turn. Nothing much changed.</p>`}
-      </div>
-      <div class="rk-report__total">
-        <span class="rk-report__total-label"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> Treasury</span>
-        <span class="rk-report__total-value">
-          ${typeof kwStart === "number" ? `<span class="rk-report__from">${kwStart}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>` : ""}
-          <b class="rk-report__count" data-to="${kwEnd}">${typeof kwStart === "number" ? kwStart : kwEnd}</b> KW
-          ${net !== null ? `<span class="rk-report__net rk-report__net--${toneOf(net)}">${signed(net)}</span>` : ""}
-        </span>
-      </div>
-      <button type="button" class="rk-report__go">Begin turn ${report.nextTurn ?? report.turn + 1} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-    </div>`;
-
-  const host = rootEl.querySelector(".window-content") ?? rootEl;
-  host.appendChild(overlay);
-
-  const counter = overlay.querySelector(".rk-report__count");
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  let raf = null;
-  const finishCount = () => {
-    if (raf) cancelAnimationFrame(raf);
-    raf = null;
-    counter.textContent = String(kwEnd);
-    overlay.classList.add("is-done");
-  };
-  const startCount = () => {
-    const from = Number(counter.textContent) || 0;
-    if (reduced || from === kwEnd) return finishCount();
-    const t0 = performance.now();
-    const dur = Math.min(1600, 300 + Math.abs(kwEnd - from) * 60);
-    const step = (t) => {
-      const k = Math.min(1, (t - t0) / dur);
-      const eased = 1 - Math.pow(1 - k, 3);
-      counter.textContent = String(Math.round(from + (kwEnd - from) * eased));
-      if (k < 1) raf = requestAnimationFrame(step);
-      else finishCount();
-    };
-    raf = requestAnimationFrame(step);
-  };
-  // Rows tick in one after another; the treasury counts up after them.
-  const countDelay = reduced ? 0 : 350 + i * 140;
-  const countTimer = setTimeout(startCount, countDelay);
-
-  const close = () => {
-    clearTimeout(countTimer);
-    if (raf) cancelAnimationFrame(raf);
-    markSeen(report.id);
-    overlay.classList.add("is-closing");
-    setTimeout(() => overlay.remove(), reduced ? 0 : 220);
-    document.removeEventListener("keydown", onKey, true);
-    onDone?.();
-  };
-  const onKey = (ev) => {
-    if (!overlay.isConnected) return document.removeEventListener("keydown", onKey, true);
-    if (ev.key === "Escape" || ev.key === "Enter") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      if (!overlay.classList.contains("is-done")) {
-        overlay.classList.add("is-skipped");
-        clearTimeout(countTimer);
-        finishCount();
-      } else close();
-    }
-  };
-  document.addEventListener("keydown", onKey, true);
-
-  // Clicking the panel while it's still animating skips to the end.
-  overlay.querySelector(".rk-report__panel").addEventListener("click", (ev) => {
-    if (ev.target.closest(".rk-report__go")) return;
-    if (!overlay.classList.contains("is-done")) {
-      overlay.classList.add("is-skipped");
-      clearTimeout(countTimer);
-      finishCount();
-    }
-  });
-  overlay.querySelector(".rk-report__go").addEventListener("click", close);
-  overlay.querySelector(".rk-report__go").focus({ preventScroll: true });
+/** "Begin Turn": they've read it. */
+export function beginTurn(report) {
+  markSeen(report.id);
 }
 
 /** A short version for the chat log, so there's a record of every turn. */
