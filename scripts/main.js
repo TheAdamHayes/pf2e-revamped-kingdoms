@@ -93,7 +93,7 @@ import {
 } from "./hexes.js";
 import { leaveMap, startMapJob } from "./ui/map-view.js";
 import { startTutorial } from "./ui/tutorial-part.js";
-import { showJoined } from "./ui/joined-view.js";
+import { showJoined, showNamed } from "./ui/joined-view.js";
 
 /** Builds the full exportable snapshot of this world's kingdom data —
  *  everything needed to recreate the game state exactly, not just the
@@ -352,6 +352,7 @@ Hooks.once("ready", () => {
 
     // A faction moving in is worth stopping for, whatever screen is open.
     Hooks.on("rkNews", (news) => news.type === "join" && showJoined(news.faction));
+    Hooks.on("rkNews", (news) => news.type === "named" && showNamed(news.name));
     initHoverTooltips();
 
     // The end-of-turn report compares against a snapshot taken when the

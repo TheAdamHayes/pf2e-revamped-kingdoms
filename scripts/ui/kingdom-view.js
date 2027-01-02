@@ -35,7 +35,7 @@ export class KingdomView extends View {
     view: null, inviting: false, lot: null, node: null, holding: false, fresh: null, rpEdit: false,
     tray: false, pin: false, read: null, tip: null, pinned: false, written: false,
     heldCard: null, sel: [], spend: null, adj: null, fx: null, taxPick: {}, war: null, sent: [], peek: -1,
-    evPick: null, evOver: null, evCard: null, rolling: false, whisper: "", pop: null, horn: "", called: false, starting: false, hands: null
+    evPick: null, evOver: null, evCard: null, rolling: false, whisper: "", pop: null, horn: "", called: false, starting: false, naming: false, kname: "", hands: null
   };
 
   /** @param hooks { decide(op), toMap(job, entry), config(section), endTurn(), turnClick(), pull(tab) } */

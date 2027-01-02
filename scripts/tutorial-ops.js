@@ -2,6 +2,7 @@
 import * as D from "./data.js";
 import { lesson, setTutorial, tutorialState } from "./tutorial.js";
 import { request, defineOp } from "./ops.js";
+import { announce } from "./map-ops.js";
 import { startNewBaseline } from "./turn-report.js";
 import { kingdomScene, hexesRound, offsetOf, onThisScene } from "./land.js";
 import { isHexMostlyWater, refreshOverlays, refreshReconMarkers, removeTiles } from "./hexes.js";
@@ -30,8 +31,12 @@ export async function settle(key, scene = kingdomScene()) {
   await D.setClaimedHexes(claimed);
 }
 
+/** Shows everyone the name they chose. It's saved when turn 1 begins, so
+ *  stopping here leaves the kingdom as it was. */
+defineOp("tutorial.name", "gm", async ({ name }) => announce({ type: "named", name }));
+
 /** Puts the kingdom back to its first day, and remembers how it was. */
-defineOp("tutorial.begin", "gm", async ({ jobs }) => {
+defineOp("tutorial.begin", "gm", async ({ jobs, name }) => {
   const scene = kingdomScene();
   const placed = D.getPlacedBuildings();
   const prior = D.getKingdomTurn() > 1 || placed.length > 0;
@@ -39,6 +44,7 @@ defineOp("tutorial.begin", "gm", async ({ jobs }) => {
   if (tutorialState().on) await clearDistricts();
   else await showTiles(tilesOf(placed), true);
 
+  if (name) await D.setKingdomName(name);
   await D.setKingdomState({ kw: 10, kwDelta: 1 });
   await D.setKingdomTurn(1);
   await D.setPlacedBuildings([]);
@@ -105,6 +111,7 @@ defineOp("tutorial.end", "gm", async ({ keep }) => {
   await refreshReconMarkers();
 });
 
-export const beginTutorial = (jobs) => request("tutorial.begin", { jobs });
+export const beginTutorial = (jobs, name) => request("tutorial.begin", { jobs, name });
+export const showName = (name) => request("tutorial.name", { name });
 export const endTutorial = (keep) => request("tutorial.end", { keep });
 export { lesson };

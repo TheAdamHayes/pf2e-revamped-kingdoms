@@ -1,13 +1,16 @@
 /* The tutorial on each player's screen: a red pencil ring round the next
    thing to do, with a note when it needs one. Nothing has to be clicked
    away; the ring moves on when the thing is done. */
-import { MODULE_ID, getActiveEventId, getBuildings, getClaimedHexes, getDomains, getFactions, getHiddenKinds, getKingdomName, getLastTurnReport, getUniversalActions } from "../data.js";
+import { MODULE_ID, getActiveEventChoice, getActiveEventId, getBuildings, getClaimedHexes, getDomains, getFactions, getHiddenKinds, getKingdomName, getLastTurnReport, getUniversalActions } from "../data.js";
 import { firstAction, jobKey, lesson, tutorialState } from "../tutorial.js";
-import { beginTutorial, endTutorial, settle } from "../tutorial-ops.js";
+import { beginTutorial, endTutorial, settle, showName } from "../tutorial-ops.js";
+import { holderOf } from "../decide.js";
 import { shortRole } from "../role-name.js";
 import { kingdomScene, onThisScene } from "../land.js";
+import { MAX_SCOUTED } from "../map-ops.js";
+import { nodeReady } from "../ops.js";
 import { reportWaiting } from "../turn-report.js";
-import { bg, personOf, plainText } from "./shared.js";
+import { bg, fitSize, personOf, plainText, titleOf } from "./shared.js";
 
 /* ---------------- drawing the pencil ---------------- */
 
@@ -83,6 +86,15 @@ const nameOf = (key, test) => {
   return [...(d?.abilities ?? []), ...getUniversalActions()].find((a) => test.test(a.title))?.title ?? "";
 };
 
+/** Notes that only need reading stay up for a few seconds on the GM's
+ *  screen, then make way for the next thing to press. */
+function reading(view, id, ms = 7000) {
+  view.noted ??= new Map();
+  const key = `${lesson()}|${id}`;
+  if (!view.noted.has(key)) view.noted.set(key, Date.now());
+  return Date.now() - view.noted.get(key) < ms;
+}
+
 /** Everything in the timeline has been done. */
 const list0 = (L) => L.resolve.entries.every((e) => e.resolved);
 
@@ -92,15 +104,23 @@ function hint(view, L) {
   const n = lesson();
   const S = view.state;
   const { box, one, all } = finder(view.root);
-  if (S.starting) return S.hands?.moved ? null : { id: "swap", box: box(one("main button[draggable]"), 40, 30), say: "You can drag your token to swap jobs.", w: 300 };
-  if (!n || L.isGM || S.pop) return null;
+  const pressing = (words) => all("button").find((b) => b.textContent.trim() === words);
+  if (S.starting && S.naming) return { id: "name", box: box(one('input[aria-label="Kingdom name"]'), 50, 40) };
+  if (S.starting) return S.hands?.moved ? { id: "begin", box: box(pressing("Begin Turn 1"), 30, 24) } : { id: "swap", box: box(one("main button[draggable]"), 40, 30), say: "You can drag your token to swap jobs.", w: 300 };
+  if (!n || S.pop) return null;
+  // the GM is shown the same things as the person whose banner is open
+  const gm = L.isGM;
+  const held = L.domains.filter((d) => L.seat(d.id).user || L.seat(d.id).picks.length);
+  const seatId = gm ? S.open : L.mySeat;
 
   // the end of a turn
   const report = getLastTurnReport();
   if (S.pane === "t" || reportWaiting(report)) {
-    if (report.turn === 1) return { id: "sum", box: box(all('.proclaim [aria-label="Report"] > div:first-child > .ink').at(-1), 44, 30), side: "r", say: "This is your kingdom's wealth going into next turn.", w: 320 };
-    const lost = report.turn === 2 && (report.moods ?? []).findIndex((m) => m.to < m.from);
-    if (lost === false || lost < 0) return null;
+    const begin = gm && { id: "next", box: box(all(".proclaim button").at(-1), 26, 22) };
+    const read = gm && !reading(view, "report");
+    if (report.turn === 1) return read ? begin : { id: "sum", box: box(all('.proclaim [aria-label="Report"] > div:first-child > .ink').at(-1), 44, 30), side: "r", say: "This is your kingdom's wealth going into next turn.", w: 320 };
+    const lost = report.turn === 2 ? (report.moods ?? []).findIndex((m) => m.to < m.from) : -1;
+    if (read || lost < 0) return begin || null;
     const row = all('.proclaim [role="img"]').find((x) => / to /.test(x.getAttribute("aria-label")) && x.closest(".ink").textContent.includes(report.moods[lost].name))?.closest(".ink");
     return { id: "lost", box: box(row, 38, 26), say: "This faction lost happiness. These are the effects going into next turn.", w: 340 };
   }
@@ -110,7 +130,12 @@ function hint(view, L) {
     if (S.holding) return null;
     const hold = one("button.hold");
     if (hold && hold.getAttribute("aria-disabled") !== "true") return { id: "hold", box: box(hold, 30, 24), side: "l", say: "Click and hold...", w: 240 };
-    return S.fresh || L.rp ? null : { id: "shut", box: box(one('[role="dialog"][aria-label="Research"] button[aria-label="Close"]'), 20, 20) };
+    if (S.fresh) return null;
+    // the page that's open costs too much: point at one that doesn't
+    const can = L.nodes.filter((x) => nodeReady(x, L.nodes) && (Number(x.cost) || 0) <= L.rp);
+    const page = L.rp > 0 && all('[role="dialog"][aria-label="Research"] button').find((b) => can.some((x) => (b.getAttribute("aria-label") ?? "").startsWith(x.name)) && b.getAttribute("aria-pressed") !== "true");
+    if (page) return { id: "page", box: box(page, 16, 16) };
+    return { id: "shut", box: box(one('[role="dialog"][aria-label="Research"] button[aria-label="Close"]'), 20, 20) };
   }
   if (S.pane) return null;
 
@@ -119,16 +144,24 @@ function hint(view, L) {
     const nav = () => going && !list0(L) && { id: "resolve", box: box(all("nav button")[1], 20, 20) };
     if (n === 3) {
       if (L.rp > 0 && !view.sawResearch) return { id: "rp", box: box(one('[aria-expanded="false"] ~ div button:last-child') ?? all("header button").find((b) => b.textContent === "Research"), 24, 24), say: "You can spend your RP here.", w: 300 };
-      if (!L.mySeat) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
+      if (gm ? !held.length : !L.mySeat) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
+      if (gm && held.every((d) => L.seat(d.id).sealed)) return { id: "resolve", box: box(all("nav button")[1], 20, 20) };
       return nav() || null;
     }
-    if (!L.mySeat) return null;
-    const seat = L.seat(L.mySeat);
+    if (gm && !held.length && !S.browsing) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
+    if (!seatId) return null;
+    const seat = L.seat(seatId);
+    if (gm && (seat.sealed || (held.length && !held.some((d) => d.id === seatId)))) {
+      const left = held.find((d) => !L.seat(d.id).sealed);
+      if (!left) return { id: "resolve", box: box(all("nav button")[1], 20, 20) };
+      const title = titleOf(left, holderOf(L.seat(left.id)));
+      return { id: `seat${left.id}`, box: box(all("main button[aria-label]").find((b) => b.getAttribute("aria-label") === title), 16, 16) };
+    }
     if (seat.sealed) return nav() || null;
-    if (S.open !== L.mySeat) return null;
+    if (S.open !== seatId) return null;
     const sec = one("main > section");
     const slots = sec?.querySelector('[role="group"][aria-label*=" of "]');
-    const max = L.slotsFor(L.mySeat);
+    const max = L.slotsFor(seatId);
     const used = seat.picks.reduce((t, p) => t + p.cost, 0);
     if (used >= max) return { id: "done", box: box(sec?.querySelector("button.done"), 24, 20) };
     if (S.drag) return null;
@@ -145,7 +178,7 @@ function hint(view, L) {
     const spend = all('header [data-tip="KW"] > div').at(-1);
     if (used && /^\u2212/.test(spend?.textContent.trim() ?? "")) return { id: "cost", box: box(spend, 40, 34), say: "This is how much it costs.", w: 300 };
     const opts = all('main > section button[aria-label^="Add,"]');
-    if (!used && jobKey(getDomains().find((d) => d.id === L.mySeat)) === "magister" && opts.length > 2) {
+    if (!used && jobKey(getDomains().find((d) => d.id === seatId)) === "magister" && opts.length > 2) {
       const a = box(opts[0], 0, 0);
       const b = box(opts.at(-1), 0, 0);
       return { id: "rp3", box: [(a[0] - a[2] / 2 + b[0] + b[2] / 2) / 2, a[1], b[0] + b[2] / 2 - a[0] + a[2] / 2 + 24, a[3] + 20], side: "u", say: "You may spend up to 3 actions to gain that much RP.", w: 330 };
@@ -155,24 +188,35 @@ function hint(view, L) {
 
   /* ---- Resolve ---- */
   if (view.tab === "resolve") {
-    if (!going) return null;
+    if (!going) return gm && L.resolve.entries.length ? { id: "start", box: box(pressing("Start Resolving") ?? pressing("Lock Order"), 26, 22) } : null;
     const list = L.resolve.entries;
-    const e = list[S.at ?? L.resolve.step ?? 0];
+    const e = list[gm ? L.resolve.step ?? 0 : S.at ?? L.resolve.step ?? 0];
     const sec = one("main section");
     if (!e || !sec) return null;
-    const mine = e.heldBy === L.me;
-    const go = (words = {}) => ({ id: `go${e.id}`, box: box(sec.querySelector("[data-do]"), 24, 20), side: "r", ...words });
+    const mine = gm || e.heldBy === L.me;
+    // the button, or what has to be chosen before it can be pressed
+    const go = (words = {}) => {
+      const button = sec.querySelector("[data-do]");
+      const first = button?.getAttribute("aria-disabled") === "true" && sec.querySelector('[role="group"]');
+      return { id: `go${e.id}${!!first}`, box: first ? box(first) : box(button, 24, 20), side: "r", ...words };
+    };
     const at = list.indexOf(e);
     if (e.resolved) {
-      if (n === 1 && at === 0 && L.present.length) return { id: "rep", box: box(one('button[aria-label="Faction reputation"]'), 26, 24), say: "This is your reputation with each faction.", w: 320 };
+      if (n === 1 && at === 0 && L.present.length && (!gm || reading(view, "rep"))) return { id: "rep", box: box(one('button[aria-label="Faction reputation"]'), 26, 24), say: "This is your reputation with each faction.", w: 320 };
+      if (gm) return { id: `on${at}`, box: box(one('button[aria-label="Next"]') ?? one('button[aria-label="Event"]'), 20, 20) };
       return list.every((x) => x.resolved) && getActiveEventId() ? { id: "event", box: box(all("nav button")[2], 20, 20) } : null;
     }
+    const order = { id: "order", box: box(one('[role="group"][aria-label="Actions this turn"]'), 30, 24), side: "u", say: "This is the turn order.", w: 260 };
+    if (gm && n === 1 && at === 0 && reading(view, "order")) return order;
+    const shut = (b) => b.disabled || b.getAttribute("aria-disabled") === "true";
+    const faces = [...(sec.querySelector('[role="group"][aria-label="Factions"]')?.querySelectorAll("button") ?? [])];
+    if (gm && (stuck.has(e.id) || (faces.length && faces.every(shut)))) return { id: `past${at}`, box: box(one('button[aria-label="Next"]') ?? one('button[aria-label="Event"]'), 20, 20) };
     const group = (label) => sec.querySelector(`[role="group"][aria-label="${label}"]`);
     if (e.interactionType === "wartime-efforts" && !S.sel.length) {
       if (n === 2 && mine && group("War")) return { id: `war${e.id}`, box: box(group("War")), side: "r", say: "The factions begrudgingly accept this if you're at war.", w: 300 };
       return { id: `sad${e.id}`, box: box(group("Factions")), side: "r", say: "This action reduces your faction happiness.", w: 300 };
     }
-    if (!mine) return n === 1 && at < 2 ? { id: "order", box: box(one('[role="group"][aria-label="Actions this turn"]'), 30, 24), side: "u", say: "This is the turn order.", w: 260 } : null;
+    if (!mine) return n === 1 && at < 2 ? order : null;
     const strong = (say, key, test, after) => {
       const name = nameOf(key, test);
       return name ? { say, strong: name, exT: rule(name), after, w: 320 } : {};
@@ -185,8 +229,11 @@ function hint(view, L) {
   }
 
   /* ---- Event ---- */
+  if (gm && view.tab === "event" && !L.event) return S.rolling ? null : { id: `pick${S.evCard}`, box: box(pressing("Show the players") ?? one('main button[aria-label="Random"]'), 26, 22) };
   if (view.tab === "event" && L.event) {
-    if (L.keyId === L.me) {
+    const settled = getActiveEventChoice()?.key || !all("main section .words ~ div").length;
+    if (gm && settled) return { id: "end", box: box(one('main section button[aria-label="Next"]:not([disabled])') ?? pressing("End Turn"), 26, 22) };
+    if (gm || L.keyId === L.me) {
       const open = all("main section button[aria-pressed=false]").filter((b) => /^(Success|Failure)/i.test(b.textContent.trim()));
       if (open.length) {
         const a = box(open[0], 0, 0);
@@ -228,7 +275,21 @@ function startVals(view) {
     if (arch && !who[arch] && Object.values(who).some(Boolean)) return put({ held: "", sel: "" });
     put({ who, held: "", sel: "", moved: true });
   };
+  const named = () => {
+    if (!S.kname.trim() || !view.state.naming) return;
+    view.setState({ naming: false });
+    showName(S.kname.trim());
+  };
   return {
+    naming: S.naming,
+    handing: !S.naming,
+    kname: S.kname,
+    kingdomName: S.kname,
+    nameSize: fitSize(S.kname, 620, 64, 30),
+    noName: !S.kname.trim(),
+    typeName: (e) => view.setState({ kname: e.target.value }),
+    nameKey: (e) => e.key === "Enter" && named(),
+    named,
     jobs: jobs.slice(0, 6).map((d) => {
       const a = firstAction(d);
       const p = H.who[d.id] ? personOf(H.who[d.id]) : null;
@@ -257,8 +318,9 @@ async function beginHere(view) {
   const scene = kingdomScene();
   if (!scene) return void ui.notifications.warn("Open a scene with a grid first.");
   const run = async () => {
-    if (!(await beginTutorial(jobs))) return;
-    view.setState({ starting: false, hands: null });
+    if (!(await beginTutorial(jobs, view.state.kname.trim()))) return;
+    view.noted = null;
+    view.setState({ starting: false, hands: null, open: null, browsing: false });
     view.hooks.pull("decide");
     view.goTab("decide");
   };
@@ -358,6 +420,10 @@ export const kingdomTutorial = {
 /** The district that brings the first faction in. */
 export const firstDistrict = () => getBuildings().filter((b) => b.invitesFactionId && !b.requiresFactionId && !b.researchLocked && getFactions().some((f) => f.id === b.invitesFactionId && !f.present)).sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))[0] ?? null;
 
+/** Actions that turned out to have nowhere to be used, so the GM is shown
+ *  the way past them. */
+const stuck = new Set();
+
 /** Hints over Foundry's own map. */
 export function mapTutorial(view, M, { spot, fits, hexPx }) {
   const n = lesson();
@@ -372,7 +438,8 @@ export function mapTutorial(view, M, { spot, fits, hexPx }) {
   const S = view.state;
   // the GM picking where it all begins
   if (choosing && view.job === "claim" && !view.entryId) return { ...drawHint(null), saying: true, say: "Select your beginning hex.", swide: 420, sx0: mid, sy0: 120, sturn: "translate(-50%,0)", spe: "none" };
-  if (!n || game.user.isGM) return { rings: [], saying: false };
+  if (!n || (game.user.isGM && !view.entryId)) return { rings: [], saying: false };
+  const job = view.job;
   const back = view.root?.querySelector("button");
   if (view.entry?.resolved) {
     const r = back?.getBoundingClientRect();
@@ -380,12 +447,20 @@ export function mapTutorial(view, M, { spot, fits, hexPx }) {
     const fight = n === 1 && S.found && getHiddenKinds().find((k) => k.id === S.found.kind)?.does === "fight";
     return r?.width && !view.fight ? stop({ id: "back", box: [(r.left + r.width / 2) / z, (r.top + r.height / 2) / z, r.width / z + 24, r.height / z + 24], ...(fight ? { say: "You'll fight this at the end of the Resolve stage.", w: 372 } : {}) }) : stop(null);
   }
+  const full = job === "explore" && M.scouted.size >= MAX_SCOUTED;
+  const nowhere = (full || !fits.length) && view.entryId && !(job === "build" && !S.lot) && !S.sent && !S.found && !S.ask && !S.into;
+  if (nowhere) {
+    stuck.add(view.entryId);
+    const r = back?.getBoundingClientRect();
+    const z = view.zoom || 1;
+    return stop(r?.width ? { id: "back", box: [(r.left + r.width / 2) / z, (r.top + r.height / 2) / z, r.width / z + 24, r.height / z + 24] } : null);
+  }
   if (fits.includes(S.over) || S.sent || S.found || S.ask || S.into) return stop(null);
-  const job = view.job;
   if (job === "explore" && n === 1) return stop(ring(nearest(fits), { say: "Select any hex with a dashed edge to explore it." }));
   if (job === "claim" && n === 2) {
     const name = nameOf("warden", /^explore$/i) || "Explore";
-    return stop(ring(nearest(fits.filter((k) => M.scouted.has(k))), { say: "You used ", strong: name, exT: rule(name), after: " so you can claim this hex for free!", w: 300 }));
+    const free = nearest(fits.filter((k) => M.scouted.has(k)));
+    return stop(!free ? ring(nearest(fits), {}) : ring(free, { say: "You used ", strong: name, exT: rule(name), after: " so you can claim this hex for free!", w: 300 }));
   }
   if (job === "build" && n === 1) {
     const first = firstDistrict();
@@ -400,11 +475,13 @@ export function mapTutorial(view, M, { spot, fits, hexPx }) {
     const left = p && M.at.get(p.k)?.turnsRemaining;
     return stop(ring(p, { say: `This district has ${left} ${left === 1 ? "turn" : "turns"} remaining, this finishes it early!`, w: 340 }));
   }
-  return stop(null);
+  return stop(ring(nearest(fits), {}));
 }
 
 /** GM Tools, Start the tutorial. */
 export function startTutorial(open) {
   if (!game.user.isGM) return;
-  open().view.setState({ starting: true, hands: null });
+  const { view } = open();
+  view.setState({ starting: true, naming: true, kname: getKingdomName(), hands: null });
+  setTimeout(() => view.root?.querySelector('input[aria-label="Kingdom name"]')?.select(), 300);
 }

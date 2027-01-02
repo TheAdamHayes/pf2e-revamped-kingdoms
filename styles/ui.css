@@ -70,6 +70,8 @@
 /* Foundry and the game system both style bare buttons, headings and so on;
    inside the stage everything starts from a clean sheet. */
 .rk-stage.rk-stage :where(button, input, select, option, textarea, label, a, h1, h2, h3, h4, h5, p, ul, ol, li, hr, img, header, main, nav, section, aside, article, table, td, th, tr, blockquote, fieldset) { all: revert; }
+/* the line above also switches dragging off in Chrome */
+.rk-stage.rk-stage [draggable="true"] { -webkit-user-drag: element; }
 .rk-stage.rk-stage :where(button, input, select, textarea) { margin: 0; letter-spacing: normal; }
 .rk-stage.rk-stage :where(img) { max-width: none; border: 0; }
 .rk-stage.rk-stage :where(button, a, [tabindex], input, select, textarea):focus-visible { outline: 3px solid #E8B651; outline-offset: 2px; }
@@ -135,6 +137,10 @@
 .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__traits, .pf2e-rk-tile-tooltip__effect, .pf2e-rk-tile-tooltip__effect p) { color: #1A1C1E; }
 .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__level, .pf2e-rk-tile-tooltip__unavailable) { background: none; color: #8A1C1C; font-weight: 800; }
 .rk-stage.rk-stage.rk-stage .act{display:inline-block;flex:none;font-family:"Pathfinder2eActions","RK Sans",sans-serif;font-weight:400;font-style:normal;line-height:.9;letter-spacing:0;white-space:nowrap}
+.rk-stage.rk-stage.rk-stage .jletter{animation:rku-jink 1.1s calc(1.9s + var(--d)) ease-out both}
+@keyframes rku-jink{0%{opacity:0;color:#8A1C1C}35%{opacity:1;color:#8A1C1C}100%{opacity:1;color:#1A1C1E}}
+.rk-stage.rk-stage.rk-stage .jrule{animation:rku-jrule .9s 1.5s cubic-bezier(.22,.7,.2,1) both}
+@keyframes rku-jrule{from{clip-path:inset(-10px 50%)}to{clip-path:inset(-10px 0)}}
 .rk-stage.rk-stage.rk-stage .rule{position:relative;border-top:1px solid #8A1C1C;border-bottom:1px solid #8A1C1C}
 .rk-stage.rk-stage.rk-stage .rule::before,.rk-stage.rk-stage.rk-stage .rule::after{content:"";position:absolute;left:50%;width:7px;height:7px;background:#8A1C1C;transform:translateX(-50%) rotate(45deg)}
 .rk-stage.rk-stage.rk-stage .rule::before{top:-4px}
