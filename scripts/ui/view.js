@@ -131,7 +131,7 @@ function build(ast, scope, out, prefix = "") {
       if (fill(n.v, scope)) build(n.kids, scope, out, `${id}?`);
     } else if (n.t === "for") {
       const list = fill(n.v, scope) ?? [];
-      list.forEach((item, q) => build(n.kids, { ...scope, [n.as]: item }, out, `${id}[${item?.key ?? q}]`));
+      list.forEach((item, q) => build(n.kids, n.as === "*" ? { ...scope, ...item } : { ...scope, [n.as]: item }, out, `${id}[${item?.key ?? q}]`));
     } else {
       const v = { k: id, tag: n.t, svg: n.svg, attrs: {}, on: {}, kids: [], html: undefined };
       for (const [name, val] of n.attrs) v.attrs[name] = fill(val, scope);
@@ -309,7 +309,9 @@ export class View {
     try {
       patch(this.root, build(markup(this.constructor.markup), this.vals(), []));
       this.drawn?.();
+      this.broken = null;
     } catch (err) {
+      this.broken = err;
       console.error("PF2e Revamped Kingdoms | Couldn't draw this screen", err);
     }
   }
@@ -319,13 +321,3 @@ export class View {
   }
 }
 
-/** Draws markup into an element straight away, for one-off pieces. */
-export function drawInto(root, html, scope) {
-  patch(root, build(markup(html), scope, []));
-}
-
-/** How much a 1440-wide stage has been shrunk or grown to fit. */
-export function scaleOf(el) {
-  const stage = el.closest("[data-screen]") ?? el;
-  return stage.getBoundingClientRect().width / stage.offsetWidth || 1;
-}

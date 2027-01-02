@@ -569,7 +569,6 @@ class MapView extends View {
 /* In and out                                                           */
 /* ------------------------------------------------------------------ */
 let live = null;
-export const mapOpen = () => live;
 export function refreshMap() {
   live?.redraw();
 }

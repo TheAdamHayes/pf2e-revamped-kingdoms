@@ -47,11 +47,6 @@ export const FACTION_TIERS = [
   { id: "patron", label: "Patron (a power outside the kingdom)", min: -2, max: 2 }
 ];
 
-const MOODS = {
-  minor: { "-1": "Cold", 0: "Neutral", 1: "Friendly" },
-  patron: { "-2": "Hostile", "-1": "Wary", 0: "Neutral", 1: "Warm", 2: "Firm allies" }
-};
-
 export function tierOf(faction) {
   return FACTION_TIERS.find((t) => t.id === faction?.tier) ?? FACTION_TIERS[0];
 }
@@ -59,12 +54,6 @@ export function tierOf(faction) {
 export function clampHappiness(faction, value) {
   const t = tierOf(faction);
   return Math.max(t.min, Math.min(t.max, Number(value) || 0));
-}
-
-/** "Friendly", "Wary"… for minor factions and patrons; null for main ones. */
-export function moodLabel(faction) {
-  const table = MOODS[tierOf(faction).id];
-  return table ? table[clampHappiness(faction, faction.happiness)] ?? null : null;
 }
 
 /** The steps a faction's ladder has, e.g. [-3,-2,-1,1,2,3] for a main one. */
@@ -95,6 +84,24 @@ export function ladderRows(faction) {
       text: ladder[s],
       inEffect: (s > 0 && h >= s) || (s < 0 && h <= s)
     }));
+}
+
+/** Steps in effect that read like "one less kingdom action next turn".
+ *  Returns [{ faction, amount }]. */
+export function lostActions(factions = getFactions()) {
+  const WORDS = { a: 1, one: 1, two: 2, three: 3 };
+  return factions
+    .filter((f) => f.present)
+    .flatMap((f) =>
+      ladderRows(f)
+        .filter((r) => r.inEffect && r.step < 0)
+        .map((r) => {
+          const text = String(r.text).replace(/<[^>]*>/g, " ");
+          const m = text.match(/\b(a|one|two|three|\d+) (?:less|fewer) (?:kingdom )?actions?\b/i);
+          return m && { faction: f.name, amount: WORDS[m[1].toLowerCase()] ?? Number(m[1]) };
+        })
+        .filter(Boolean)
+    );
 }
 
 /* ------------------------------------------------------------------ */

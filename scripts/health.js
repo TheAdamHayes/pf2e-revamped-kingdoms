@@ -13,7 +13,6 @@
 
 import {
   MODULE_ID,
-  escapeHTML,
   getDomains,
   getEvents,
   getBuildings,
@@ -77,7 +76,6 @@ export async function contentCheck({ checkImages = true } = {}) {
   const transformationIds = new Set(transformations.map((t) => t.id));
   const domainIds = new Set(domains.map((d) => d.id));
   const nodeIds = new Set(nodes.map((n) => n.id));
-  const fName = (id) => factions.find((f) => f.id === id)?.name ?? id;
 
   // ---- Buildings
   const seenNames = new Map();
@@ -283,6 +281,37 @@ function findBrokenImages(srcs) {
 /* System test                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Draws every stage, pane and desk once, out of sight, and names the ones
+ *  that can't be drawn. What's open on screen isn't touched. */
+async function drawEverything() {
+  const [{ KingdomView }, { ConfigView }] = await Promise.all([import("./ui/kingdom-view.js"), import("./ui/config-view.js")]);
+  const broken = [];
+  const look = (view, screens) => {
+    const stage = document.createElement("div");
+    stage.className = "rk-stage";
+    stage.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none";
+    document.body.append(stage);
+    try {
+      view.mount(stage);
+      for (const [name, turnTo] of screens) {
+        turnTo(view);
+        view.draw();
+        if (view.broken) broken.push(`${name} (${view.broken.message})`);
+      }
+    } finally {
+      stage.remove();
+      view.root = null;
+    }
+  };
+  const hooks = { decide: async () => false, toMap() {}, config() {}, endTurn() {}, turnClick() {}, pull() {} };
+  const stage = (name, tab) => [name, (v) => ((v.tab = tab), (v.state.pane = ""))];
+  const pane = (name, key) => [name, (v) => ((v.tab = "decide"), (v.state.pane = key))];
+  look(new KingdomView(hooks), [stage("Decide", "decide"), stage("Resolve", "resolve"), stage("Event", "event"), pane("Factions", "f"), pane("Districts", "d"), pane("Research", "r"), pane("Treasury", "k"), pane("End of Turn", "t")]);
+  const desk = (name, tab) => [`Kingdom Configuration: ${name}`, (v) => (v.tab = tab)];
+  look(new ConfigView(), [desk("Domains", "domains"), desk("Events", "events"), desk("Districts", "districts"), desk("Transformations", "transformations"), desk("Factions", "factions"), desk("Research", "research"), desk("GM Tools", "tools"), desk("Apply a patch", "patch"), desk("Health check", "health"), desk("Apply the balance update", "balance")]);
+  return broken;
+}
+
 /** Returns [{ level, area, text }]. Always puts the world back. */
 export async function systemTest() {
   const out = [];
@@ -317,14 +346,14 @@ export async function systemTest() {
   try {
     // 1. Every window opens and draws.
     await step("Windows", async () => {
-      for (const key of ["open", "openConfig", "openFullConfig", "openFullResearchTree"]) {
+      for (const key of ["open", "openConfig"]) {
         const before = new Set(foundry.applications.instances?.values?.() ?? []);
         await api[key]?.();
         await new Promise((r) => setTimeout(r, 400));
         for (const app of foundry.applications.instances?.values?.() ?? []) if (!before.has(app)) openedApps.push(app);
       }
-      const ids = ["revamped-kingdom-app", "rk-configuration", "revamped-kingdom-config", "revamped-research-tree"];
-      const missing = ids.filter((id) => !document.getElementById(id));
+      const missing = ["revamped-kingdom-app", "rk-configuration"].filter((id) => !document.getElementById(id));
+      missing.push(...(await drawEverything()));
       if (missing.length) throw new Error(`These windows didn't open: ${missing.join(", ")}`);
       pass("Windows", "Kingdom, Configuration and Research Tree windows all open and draw.");
     });
@@ -456,65 +485,3 @@ export async function systemTest() {
 /* The dialog                                                           */
 /* ------------------------------------------------------------------ */
 
-export async function runHealthCheck() {
-  if (!game.user.isGM) return;
-  const others = game.users.filter((u) => u.active && !u.isGM).length;
-  const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: "Health check", icon: "fa-solid fa-stethoscope" },
-    classes: ["pf2e-rk-dialog", "rk-health-dialog"],
-    position: { width: 560 },
-    content: `<p><strong>Content check</strong> reads your whole kingdom and lists anything broken or unreachable. It changes nothing.</p>
-      <p><strong>Full test</strong> also plays a short automatic turn: windows, income, patches, the text editor, End Turn and the Merchants' credit ladder. It takes a backup first and puts everything back afterwards.</p>
-      ${others ? `<p class="rk-health-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${others} player${others === 1 ? " is" : "s are"} logged in. They'd see the test turn for a few seconds. Run the full test when they're offline.</p>` : ""}`,
-    buttons: [
-      { action: "content", label: "Content check", icon: "fa-solid fa-list-check", default: true },
-      { action: "full", label: "Full test", icon: "fa-solid fa-flask-vial" }
-    ],
-    rejectClose: false
-  }).catch(() => null);
-  if (!choice) return;
-
-  ui.notifications.info("Running the health check…");
-  const results = await contentCheck();
-  if (choice === "full") results.push(...(await systemTest()));
-  await showResults(results, choice === "full");
-}
-
-async function showResults(results, full) {
-  const order = { error: 0, warn: 1, ok: 2 };
-  const sorted = [...results].sort((a, b) => order[a.level] - order[b.level]);
-  const errors = results.filter((r) => r.level === "error").length;
-  const warns = results.filter((r) => r.level === "warn").length;
-  const icon = { error: "fa-circle-xmark", warn: "fa-triangle-exclamation", ok: "fa-circle-check" };
-  const summary = errors ? `${errors} problem${errors === 1 ? "" : "s"} to fix` : warns ? "No errors" : "All clear";
-  const plain = sorted.map((r) => `[${r.level.toUpperCase()}] ${r.area}: ${r.text}`).join("\n");
-
-  await foundry.applications.api.DialogV2.wait({
-    window: { title: `Health check: ${summary}`, icon: "fa-solid fa-stethoscope" },
-    classes: ["pf2e-rk-dialog", "rk-health-dialog"],
-    position: { width: 680 },
-    content: `<p class="rk-health-summary"><span class="rk-health-pill rk-health-pill--error">${errors} error${errors === 1 ? "" : "s"}</span><span class="rk-health-pill rk-health-pill--warn">${warns} warning${warns === 1 ? "" : "s"}</span><span class="rk-health-pill rk-health-pill--ok">${results.length - errors - warns} fine</span>${full ? "" : " <small>(content only)</small>"}</p>
-      <ul class="rk-health-list">${sorted
-        .map((r) => `<li class="rk-health-item rk-health-item--${r.level}"><i class="fa-solid ${icon[r.level]}" aria-hidden="true"></i><span><b>${escapeHTML(r.area)}</b> ${escapeHTML(r.text)}</span></li>`)
-        .join("")}</ul>`,
-    buttons: [
-      {
-        action: "copy",
-        label: "Copy results",
-        icon: "fa-solid fa-copy",
-        callback: async () => {
-          try {
-            await navigator.clipboard.writeText(plain);
-            ui.notifications.info("Results copied. Paste them to Claude if anything needs fixing.");
-          } catch {
-            ui.notifications.warn("Couldn't copy automatically. The results are also in the browser console (F12).");
-          }
-          return "copy";
-        }
-      },
-      { action: "close", label: "Close", icon: "fa-solid fa-check", default: true }
-    ],
-    rejectClose: false
-  }).catch(() => null);
-  console.info(`PF2e Revamped Kingdoms | Health check results\n${plain}`);
-}

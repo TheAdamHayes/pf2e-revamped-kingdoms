@@ -144,7 +144,7 @@ function hint(view, L) {
     const nav = () => going && !list0(L) && { id: "resolve", box: box(all("nav button")[1], 20, 20) };
     if (n === 3) {
       if (L.rp > 0 && !view.sawResearch) return { id: "rp", box: box(one('[aria-expanded="false"] ~ div button:last-child') ?? all("header button").find((b) => b.textContent === "Research"), 24, 24), say: "You can spend your RP here.", w: 300 };
-      if (gm ? !held.length : !L.mySeat) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
+      if (gm ? !held.length && !S.browsing : !L.mySeat) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
       if (gm && held.every((d) => L.seat(d.id).sealed)) return { id: "resolve", box: box(all("nav button")[1], 20, 20) };
       return nav() || null;
     }

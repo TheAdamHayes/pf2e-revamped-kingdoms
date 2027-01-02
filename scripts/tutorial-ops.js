@@ -56,6 +56,7 @@ defineOp("tutorial.begin", "gm", async ({ jobs, name }) => {
   await D.setAtWar(false);
   await D.setBonusActionSlots(0);
   await D.setResearchPoints(0);
+  await D.setResearchGoal("");
   await D.setResearchNodes(D.getResearchNodes().map((n) => ({ ...n, unlocked: !n.prerequisites?.length && !Number(n.cost) })));
   await D.setMemories([]);
   await D.setPetitions([]);

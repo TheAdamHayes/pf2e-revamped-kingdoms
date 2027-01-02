@@ -1,13 +1,14 @@
 /* Kingdom Configuration: one desk for each thing the GM can change.
    What's typed is kept as a draft until Save, even if the window is shut,
    and saving only writes the parts that were changed. */
+import { alternates, fetchPicture, keepPicture, middleOf, seen } from "./alternates.js";
 import { MODULE_ID, DEFAULT_DOMAINS, DEFAULT_EVENTS, DEFAULT_UNIVERSAL_ACTIONS, getBuildings, getDomains, getEvents, getFactions, getIgnoreGmKwCosts, getKingdomName, getPlacedBuildings, getTransformations, setBuildings, setDomains, setEvents, setFactions, setIgnoreGmKwCosts, setKingdomName, setTransformations, setUniversalActions } from "../data.js";
 import { FACTION_TIERS, clampHappiness, ladderSteps, tierOf } from "../factions.js";
 import { BALANCE_CHANGES, applyBalance } from "../balance-update.js";
 import { contentCheck, systemTest } from "../health.js";
 import { hasPatchToUndo, parsePatch, planPatch, savePlan, undoLastPatch } from "../patches.js";
-import { askFactionPack } from "../kingdom-config.js";
-import { everythingChanged, focusOrOpen, registerModuleWindow, unregisterModuleWindow } from "../kingdom.js";
+import { askFactionPack } from "../faction-pack.js";
+import { everythingChanged, focusOrOpen, kingdomWindow, openOrFocusKingdomApp, registerModuleWindow, unregisterModuleWindow } from "../kingdom.js";
 import { View } from "./view.js";
 import { StageApp } from "./stage-app.js";
 import { EMBLEMS, bg, crestOf, emblem, gemFor, plainText, readEmblems, sign, tint } from "./shared.js";
@@ -15,7 +16,7 @@ import { clone, pickImage, row, tog } from "./config-kit.js";
 import { eventDeskVals, eventRecord } from "./config-event.js";
 import { Tree } from "./config-tree.js";
 import { moreRows } from "./config-more.js";
-import { CHEAD, DESKS, DISTRICTS, DOMAINS, DROP, EVENTS, FACTIONS, MORE, TOOLS, TRANSFORMS, TREE } from "./templates/config.js";
+import { CHEAD, DESKS, DISTRICTS, DOMAINS, DROP, EVENTS, FACTIONS, MORE, QUICK, TOOLS, TRANSFORMS, TREE } from "./templates/config.js";
 
 const TABS = [["domains", "Domains"], ["events", "Events"], ["districts", "Districts"], ["transformations", "Transformations"], ["factions", "Factions"], ["research", "Research"], ["hidden", "Hidden Things"], ["tools", "GM Tools"]];
 const SHELVES = {
@@ -30,10 +31,14 @@ const SHELVES = {
 const drafts = Object.fromEntries(Object.keys(SHELVES).map((k) => [k, new Map()]));
 let lastTab = "domains";
 
+const plainly = (w) => String(w ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+/** A list gets a box to search it once it's longer than this. */
+const LONG = 8;
+
 const nudge = (v, col = "#1A1C1E") => ({ n: v, col });
 
-class ConfigView extends View {
-  static markup = `<div data-screen onClick="{{closeTip}}" style="position:relative;width:1440px;height:1060px;box-sizing:border-box;background:#1A1C1E;font-weight:500;color:#1A1C1E;display:flex;flex-direction:column;overflow:hidden">${CHEAD}${DOMAINS}${EVENTS}${DISTRICTS}${TRANSFORMS}${FACTIONS}${TREE}${TOOLS}${DESKS}${MORE}${DROP}</div>`;
+export class ConfigView extends View {
+  static markup = `<div data-screen onClick="{{closeTip}}" style="position:relative;width:1440px;height:1060px;box-sizing:border-box;background:#1A1C1E;font-weight:500;color:#1A1C1E;display:flex;flex-direction:column;overflow:hidden">${CHEAD}${DOMAINS}${EVENTS}${DISTRICTS}${TRANSFORMS}${FACTIONS}${TREE}${QUICK}${TOOLS}${DESKS}${MORE}${DROP}</div>`;
   tab = lastTab;
   state = { on: {}, open: 0, trait: "", step: 0, card: 0, sel: "", menu: "", dropping: null, said: "", extra: false, memory: "", patch: { step: 0, text: "" }, health: {}, balance: null };
   tree = new Tree(this);
@@ -41,6 +46,7 @@ class ConfigView extends View {
   goTab(tab) {
     if (tab === "hidden") return game.modules.get(MODULE_ID)?.api?.hiddenThings?.();
     if (this.tab === "research") this.tree.save();
+    this.quickDrop();
     this.tab = tab;
     if (TABS.some(([k]) => k === tab)) lastTab = tab;
     this.setState({ dropping: null, menu: "", sel: "", said: "" });
@@ -74,6 +80,7 @@ class ConfigView extends View {
     this.setState({ on: { ...this.state.on, [section]: id }, open: 0, trait: "", dropping: null, ...ui });
   }
   fresh(section, extra = {}, ui) {
+    this.state.find = { ...this.state.find, [section]: "" };
     const id = foundry.utils.randomID();
     drafts[section].set(id, { made: { ...SHELVES[section].blank(), ...extra, id }, change: {} });
     this.pickItem(section, id, ui);
@@ -103,6 +110,11 @@ class ConfigView extends View {
       rec = form ? eventRecord(plain, form) : plain;
     }
     if (!String(rec[kit.name] ?? "").trim()) return void this.root.querySelector('input[aria-label="Name"], input[aria-label="Title"]')?.focus();
+    if (section === "districts" && d.change.tileImage) {
+      const kept = await keepPicture(rec.tileImage);
+      if (!kept.path) return void ui.notifications.error(`Error: Couldn't save the picture! (${kept.why})`);
+      rec.tileImage = kept.path;
+    }
     if (section === "domains") rec.abilities = (rec.abilities ?? []).filter((a) => a.title?.trim());
     if (section === "factions") {
       const t = tierOf(rec);
@@ -123,13 +135,54 @@ class ConfigView extends View {
     const { list, now } = this.shelf(section);
     if (!now) return;
     const at = list.findIndex((x) => x.id === now.id);
+    const draft = drafts[section].get(now.id);
     drafts[section].delete(now.id);
     const kit = SHELVES[section];
     const saved = kit.get();
+    const was = saved.findIndex((x) => x.id === now.id);
+    this.offerBack({ section, id: now.id, draft, rec: saved[was], was, name: this.nameOf(section, now) || "Untitled" });
     this.pickItem(section, list[at - 1]?.id ?? list[at + 1]?.id ?? "", { step: 0, card: 0 });
     if (!saved.some((x) => x.id === now.id)) return;
     await kit.set(saved.filter((x) => x.id !== now.id));
     this.changed();
+  }
+  nameOf(section, x) {
+    return section === "events" ? x.form?.steps[0].title ?? x.title : x[SHELVES[section].name];
+  }
+  /** What's just been deleted can be put back for a few seconds. */
+  offerBack(gone) {
+    this.forget();
+    this.onUndo = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+      // text boxes undo their own typing, and the research page its own changes
+      if (this.tab === "research" || e.target.closest?.("input, textarea, [contenteditable='true']")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.putBack();
+    };
+    document.addEventListener("keydown", this.onUndo, true);
+    this.goneTimer = setTimeout(() => this.forget(), 10000);
+    this.setState({ gone });
+  }
+  forget() {
+    clearTimeout(this.goneTimer);
+    document.removeEventListener("keydown", this.onUndo, true);
+    if (this.state.gone) this.setState({ gone: null });
+  }
+  async putBack() {
+    const g = this.state.gone;
+    if (!g) return;
+    this.forget();
+    const kit = SHELVES[g.section];
+    const list = kit.get();
+    if (g.draft) drafts[g.section].set(g.id, g.draft);
+    if (this.tab !== g.section) this.goTab(g.section);
+    this.pickItem(g.section, g.id, { step: 0, card: 0, sel: "", menu: "" });
+    if (!g.rec || list.some((x) => x.id === g.id)) return;
+    list.splice(g.was, 0, g.rec);
+    await kit.set(list);
+    this.changed();
+    this.redraw();
   }
   confirm(dropTitle, dropWord, run, keepWord = "Keep") {
     this.setState({ dropping: { dropTitle, dropWord, keepWord, run } });
@@ -155,8 +208,14 @@ class ConfigView extends View {
       },
       tabs: TABS.map(([k, w]) => {
         const on = k === tab || (k === "tools" && ["patch", "health", "balance"].includes(tab));
-        return { key: k, w, cur: on ? "page" : "false", col: on ? "#E8B651" : "#E4D5AE", line: on ? "#E8B651" : "transparent", go: () => this.goTab(k) };
+        return { key: k, w, cur: on ? "page" : "false", mark: !!drafts[k]?.size, col: on ? "#E8B651" : "#E4D5AE", line: on ? "#E8B651" : "transparent", go: () => this.goTab(k) };
       }),
+      // back to whichever stage of the turn is showing
+      backWord: { decide: "Decide", resolve: "Resolve", event: "Event" }[kingdomWindow()?.view?.tab] ?? "Decide",
+      toGame: () => {
+        openOrFocusKingdomApp();
+        this.shut?.();
+      },
       full: (e) => {
         e.stopPropagation();
         this.setState({ extra: !S.extra });
@@ -164,6 +223,8 @@ class ConfigView extends View {
       at: { [tab]: true },
       desk: ["patch", "health", "balance"].includes(tab),
       said: S.said,
+      gone: S.gone ? `Deleted \u201c${S.gone.name}\u201d` : "",
+      putBack: () => this.putBack(),
       dropping: !!S.dropping,
       dropTitle: S.dropping?.dropTitle,
       dropWord: S.dropping?.dropWord ?? "Delete",
@@ -176,25 +237,93 @@ class ConfigView extends View {
       }
     };
     v.go = this.#goes();
-    if (SHELVES[tab]) {
-      const shelf = this.shelf(tab);
-      const name = (x) => (tab === "events" ? x.form?.steps[0].title ?? x.title : x[SHELVES[tab].name]);
-      Object.assign(v, {
-        none: !shelf.now,
-        some: !!shelf.now,
-        saveOp: shelf.dirty ? 1 : 0.5,
-        saveOff: String(!shelf.dirty),
-        save: () => this.save(tab),
-        copyIt: () => this.copy(tab),
-        askDrop: () => this.confirm(`Delete ${name(shelf.now) || "this"}?`, "Delete", () => this.drop(tab))
-      });
-      Object.assign(v, tab === "events" ? eventDeskVals(this) : shelf.now || tab === "domains" ? this[`${tab}Vals`](shelf) : { list: [], wards: [], fresh: () => this.fresh(tab) });
-    } else if (tab === "research") Object.assign(v, this.tree.vals());
+    if (SHELVES[tab]) Object.assign(v, this.deskVals(tab));
+    else if (tab === "research") Object.assign(v, this.tree.vals(), { maker: this.quickVals() });
     else Object.assign(v, this[`${tab}Vals`]());
     v.more_ = moreRows(this, tab, SHELVES[tab] && this.shelf(tab));
     v.hasMore = v.more_.length > 0;
+    v.backR = v.hasMore ? 176 : 24;
     v.extra = v.hasMore && !!S.extra && !(tab === "research" && this.tree.state.trying);
     return v;
+  }
+
+  deskVals(tab) {
+    const shelf = this.shelf(tab);
+    const vals = tab === "events" ? eventDeskVals(this) : shelf.now || tab === "domains" ? this[`${tab}Vals`](shelf) : { list: [], wards: [], fresh: () => this.fresh(tab) };
+    // the list on the left: what's unsaved is marked, and a search narrows it
+    const typed = this.state.find?.[tab] ?? "";
+    const want = plainly(typed);
+    const finder = shelf.list.length > LONG;
+    const fits = (x, also = "") => !finder || !want || plainly(`${x.n ?? x.name} ${also}`).includes(want);
+    const rows = (l, also) => l?.filter((x) => fits(x, also)).map((x) => ({ ...x, mark: drafts[tab].has(x.key) }));
+    if (vals.wards) vals.wards = vals.wards.map((w) => ({ ...w, lots: rows(w.lots, w.n) })).filter((w) => w.lots.length);
+    else if (tab === "events") vals.events = rows(vals.events);
+    else vals.list = rows(vals.list);
+    return {
+      finder,
+      typed,
+      find: (e) => this.setState({ find: { ...this.state.find, [tab]: e.target.value } }),
+      findKey: (e) => {
+        if (e.key !== "Escape" || !typed) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.setState({ find: { ...this.state.find, [tab]: "" } });
+      },
+      noFind: finder && !!want && !(vals.wards ?? vals.events ?? vals.list).length,
+      none: !shelf.now,
+      some: !!shelf.now,
+      saveOp: shelf.dirty ? 1 : 0.5,
+      saveOff: String(!shelf.dirty),
+      save: () => this.save(tab),
+      copyIt: () => this.copy(tab),
+      askDrop: () => this.confirm(`Delete ${this.nameOf(tab, shelf.now) || "this"}?`, "Delete", () => this.drop(tab)),
+      ...vals
+    };
+  }
+
+  /* ---- making something for a research page without leaving it ---- */
+  quickMake(section, kind, node) {
+    this.fresh(section, { name: node.n, researchLocked: true }, { alts: null });
+    this.setState({ quick: { section, kind, node: node.k, id: this.state.on[section] } });
+  }
+  /** Changing what a page already unlocks, in the same place. */
+  quickEdit(section, kind, node, id) {
+    const was = drafts[section].get(id);
+    this.pickItem(section, id, { alts: null, quick: { section, kind, node: node.k, id, was, old: true } });
+  }
+  /** Leaves it as it was before it was opened. */
+  quickDrop() {
+    const Q = this.state.quick;
+    if (!Q) return;
+    if (Q.was) drafts[Q.section].set(Q.id, Q.was);
+    else drafts[Q.section].delete(Q.id);
+    this.state.quick = null;
+  }
+  quickVals() {
+    const Q = this.state.quick;
+    if (!Q) return [];
+    const shut = () => this.setState({ quick: null, alts: null });
+    if (this.shelf(Q.section).now?.id !== Q.id) return [];
+    return [{
+      ...this.deskVals(Q.section),
+      key: Q.id,
+      isDistrict: Q.section === "districts",
+      isTransformation: Q.section === "transformations",
+      isDomain: Q.section === "domains",
+      cancel: () => {
+        this.quickDrop();
+        shut();
+      },
+      save: async () => {
+        await this.save(Q.section);
+        // it stays open if it couldn't be saved yet
+        if (drafts[Q.section].has(Q.id)) return;
+        shut();
+        this.tree.G = null;
+        if (Q.old) this.redraw();
+        else this.tree.linkTo(Q.node, `${Q.kind}:${Q.id}`);
+      }
+    }];
   }
 
   domainsVals({ list, now }) {
@@ -247,19 +376,25 @@ class ConfigView extends View {
     const factions = getFactions();
     const wardOf = (b) => factions.find((f) => f.id === (b.requiresFactionId || b.invitesFactionId)) ?? factions.find((f) => (b.traits ?? []).some((t) => f.name.toLowerCase().includes(String(t).toLowerCase())));
     const wards = new Map([["", { key: "", n: "For Everyone", lots: [] }], ...factions.map((f) => [f.id, { key: f.id, n: f.name, lots: [] }])]);
-    for (const b of list) wards.get(wardOf(b)?.id ?? "").lots.push({ key: b.id, n: b.name || "Name", art: b.tileImage ? bg(b.tileImage) : "none", ...row(b.id === now.id), open: () => this.pickItem("districts", b.id) });
+    for (const b of list) wards.get(wardOf(b)?.id ?? "").lots.push({ key: b.id, n: b.name || "Name", art: b.tileImage ? bg(seen(b.tileImage)) : "none", ...row(b.id === now.id), open: () => this.pickItem("districts", b.id, { alts: null }) });
     const crests = (key) => factions.map((f) => { const c = crestOf(f); return { ...c, ...tog(f.name, now[key] === f.id, () => put({ [key]: now[key] === f.id ? null : f.id })), key: f.id, letter: c.letter, word: false }; });
     const z = now.scale ?? (Number(game.settings.get(MODULE_ID, "singleBuildingScale")) || 0.8);
     const tags = now.traits ?? [];
     const flags = now.flags ?? [];
     const size = (d) => put({ scale: Math.max(0.3, Math.min(2, Math.round((z + d) * 10) / 10)) });
     const charter = tags.some((t) => /^\[?charter\]?$/i.test(String(t).trim()));
-    const wide = 211 * z;
+    const wide = 292 * z;
     return {
       wards: [...wards.values()].filter((w) => w.lots.length),
       fresh: () => this.fresh("districts"),
-      art: now.tileImage ? bg(now.tileImage) : "none",
-      pickArt: () => pickImage(now.tileImage, (tileImage) => put({ tileImage })),
+      art: now.tileImage ? bg(seen(now.tileImage)) : "none",
+      pickArt: () => (S.alts ? this.setState({ alts: null }) : this.lookForPictures(now)),
+      fitted: async () => {
+        const id = now.id;
+        const at = now.tileImage ? await middleOf(now.tileImage) : { offsetX: 0, offsetY: 0 };
+        if (this.shelf("districts").now?.id === id) this.put("districts", { scale: 1, ...at });
+      },
+      ...this.altsVals(now),
       name: now.name,
       setName: (e) => put({ name: e.target.value }),
       cost: this.#step("districts", now, "cost"),
@@ -281,8 +416,8 @@ class ConfigView extends View {
       setReq: (e) => put({ prerequisitesText: e.target.value }),
       brings: crests("invitesFactionId"),
       dx: 150 + (Number(now.offsetX) || 0) * wide,
-      dy: 150 + (Number(now.offsetY) || 0) * wide,
-      size: z * 1.1,
+      dy: 172 + (Number(now.offsetY) || 0) * wide,
+      size: (z * 292) / 192,
       pct: `${Math.round(z * 100)}%`,
       small: () => size(-0.1),
       large: () => size(0.1),
@@ -301,6 +436,56 @@ class ConfigView extends View {
         put({ offsetX: r(g.a + (e.clientX - g.x) / g.z / wide), offsetY: r(g.b + (e.clientY - g.y) / g.z / wide) });
       },
       let: () => (this.held = null)
+    };
+  }
+
+  /* ---- other pictures for a district ---- */
+  async lookForPictures(district, typed = "") {
+    const turn = (this.altTurn = (this.altTurn ?? 0) + 1);
+    this.setState({ alts: { typed, list: this.state.alts?.list ?? [], busy: true } });
+    const list = await alternates(district, typed);
+    if (turn !== this.altTurn || !this.state.alts) return;
+    this.setState({ alts: { ...this.state.alts, list, busy: false } });
+  }
+  altsVals(now) {
+    const A = this.state.alts;
+    if (!A) return { alts: false };
+    const shut = () => this.setState({ alts: null });
+    return {
+      alts: true,
+      altShut: shut,
+      altTyped: A.typed,
+      altNone: !A.busy && !A.list.length,
+      altFade: A.busy ? 0.45 : 1,
+      altSpin: A.busy ? "seek" : "",
+      altType: (e) => {
+        const typed = e.target.value;
+        this.setState({ alts: { ...A, typed } });
+        clearTimeout(this.altWait);
+        this.altWait = setTimeout(() => this.state.alts && this.lookForPictures(now, typed), 450);
+      },
+      altKey: (e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        shut();
+      },
+      altOwn: () => pickImage(now.tileImage, (tileImage) => {
+        this.put("districts", { tileImage });
+        shut();
+      }),
+      altList: A.list.map((p) => ({
+        key: p.src,
+        n: p.name,
+        src: p.src,
+        on: String(p.src === now.tileImage),
+        sh: p.src === now.tileImage ? "inset 0 0 0 3px #1A1C1E" : "none",
+        bg: p.src === now.tileImage ? "#F4EAC9" : "#C9A57E",
+        pick: async () => {
+          const id = now.id;
+          await fetchPicture(p.src).catch(() => {});
+          if (this.shelf("districts").now?.id === id) this.put("districts", { tileImage: p.src });
+        }
+      }))
     };
   }
 
@@ -571,6 +756,7 @@ export class ConfigApp extends StageApp {
     super(options);
     readEmblems(getDomains());
     this.view = new ConfigView();
+    this.view.shut = () => this.close();
   }
   _onRender(context, options) {
     super._onRender?.(context, options);
@@ -578,6 +764,8 @@ export class ConfigApp extends StageApp {
   }
   _onClose(options) {
     this.view.tree.save();
+    this.view.quickDrop();
+    this.view.forget();
     super._onClose?.(options);
     unregisterModuleWindow(this);
   }

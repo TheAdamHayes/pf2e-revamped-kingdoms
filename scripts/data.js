@@ -2,13 +2,6 @@ import { DEFAULT_HIDDEN_KINDS } from "./hidden-things.js";
 
 export const MODULE_ID = "pf2e-revamped-kingdoms";
 
-/* A safe, always-available placeholder — a core Foundry icon, not
-   anything this module ships — so a freshly-created Domain/Event/
-   Building/Faction shows a visible, editable image slot instead of a
-   blank/broken one. Swap it via the image field (Browse button) once
-   you've got (or drawn) the real art. */
-export const BLANK_IMAGE = "icons/svg/mystery-man.svg";
-
 /** Escapes text for safe use inside HTML built from strings (names in
  *  dialogs, tooltips, chat cards). Effect/description fields are meant to
  *  hold HTML and are NOT passed through this. */
@@ -288,22 +281,6 @@ export const DEFAULT_EVENTS = [
     pages: [],
     stages: []
   }
-];
-
-/* An event's "type" controls how it's delivered in the Event tab:
-     - single: one screen, resolved and forgotten (existing behavior).
-     - multiscreen: a slideshow of pages the GM clicks through in one
-       sitting, outcomes shown on the last page.
-     - questline: an ongoing arc. Progress (which stage it's on) is
-       tracked per-event and persists across kingdom turns — picking the
-       same questline event again later resumes where it left off,
-       rather than restarting. The GM moves it one stage at a time with
-       Advance Quest, and can step back a stage with Back a Stage. */
-export const EVENT_TYPES = [
-  { id: "single", label: "Single Screen" },
-  { id: "multiscreen", label: "Multi-Screen (Slideshow)" },
-  { id: "questline", label: "Quest Line (persists across turns)" },
-  { id: "petition", label: "Petition (a faction asks for something, with a deadline)" }
 ];
 
 /* Fixed vocabulary of tags an event can be flagged with, matched against
@@ -883,26 +860,6 @@ export const DEFAULT_BUILDINGS = [
   }
 ];
 
-/* Recognized "not simple yet" flags. Anything a building does beyond a
-   flat kwPerTurn/kwEffect/happinessEffect gets tagged with one or more
-   of these instead of being silently unimplemented — a future pass can
-   search for a flag and wire in the actual behavior without having to
-   re-read every building's prose description first. */
-export const BUILDING_FLAG_LABELS = {
-  "adjacency-bonus": "Bonus depends on adjacent tiles",
-  "adjacency-requirement": "Must be built adjacent to something specific",
-  "happiness-threshold": "Effect gated on a faction's happiness",
-  "event-trait-trigger": "Triggers off a specific event trait",
-  "escalating-cost": "Cost increases with repeated builds",
-  "prerequisite-for-others": "Other buildings may require this one",
-  "action-cost-modifier": "Changes the cost of another action",
-  "sub-shops": "Has its own internal sub-system (leveled shops)",
-  "consumes-action": "Grants its own dedicated action",
-  "storage": "Stores a resource on the tile itself",
-  "permanent-bonus": "Grants an ongoing effect outside KW/happiness",
-  "triggers-event": "Forces a specific future event"
-};
-
 export function registerSettings() {
   game.settings.register(MODULE_ID, "domains", {
     scope: "world",
@@ -1085,6 +1042,13 @@ export function registerSettings() {
     default: DEFAULT_RESEARCH_NODES
   });
 
+  game.settings.register(MODULE_ID, "researchGoal", {
+    scope: "world",
+    config: false,
+    type: String,
+    default: ""
+  });
+
   game.settings.register(MODULE_ID, "researchRegions", {
     scope: "world",
     config: false,
@@ -1104,18 +1068,6 @@ export function registerSettings() {
     config: false,
     type: Array,
     default: DEFAULT_TRANSFORMATIONS
-  });
-
-  // Client-scoped (not "world"): where YOU last left the research tree
-  // view (pan/zoom). Deliberately personal, not shared/broadcast — the
-  // GM panning around to edit nodes shouldn't yank every connected
-  // player's own camera position around too, the way a world-scoped
-  // setting would.
-  game.settings.register(MODULE_ID, "researchViewState", {
-    scope: "client",
-    config: false,
-    type: Object,
-    default: null
   });
 
   // Faction system: things the kingdom remembers from event choices,
@@ -1336,6 +1288,15 @@ export function getResearchNodes() {
   return foundry.utils.deepClone(game.settings.get(MODULE_ID, "researchNodes"));
 }
 
+/** The page everyone is saving towards, if they've picked one. */
+export function getResearchGoal() {
+  return game.settings.get(MODULE_ID, "researchGoal") || "";
+}
+
+export async function setResearchGoal(id) {
+  await game.settings.set(MODULE_ID, "researchGoal", id || "");
+}
+
 export async function setResearchNodes(nodes) {
   await game.settings.set(MODULE_ID, "researchNodes", nodes);
 }
@@ -1392,19 +1353,6 @@ export function getResearchPoints() {
 
 export async function setResearchPoints(points) {
   await game.settings.set(MODULE_ID, "researchPoints", points);
-}
-
-/** Client-scoped last-viewed pan/zoom for the research tree — see the
- *  "researchViewState" setting registration for why this is per-client
- *  rather than shared world state. Returns null if this client has
- *  never had a view saved yet (brand new, or cleared), which the app
- *  treats as "fall back to centering on the Start node." */
-export function getResearchViewState() {
-  return game.settings.get(MODULE_ID, "researchViewState");
-}
-
-export async function setResearchViewState(state) {
-  await game.settings.set(MODULE_ID, "researchViewState", state);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1497,7 +1445,13 @@ export async function setRoads(list) {
 
 /** The kinds of thing that can be found on the map. */
 export function getHiddenKinds() {
-  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "hiddenKinds") ?? []);
+  const kinds = foundry.utils.deepClone(game.settings.get(MODULE_ID, "hiddenKinds") ?? []);
+  // these two used to end with "Roll initiative"
+  for (const k of kinds) {
+    if (k.id === "ambush") k.text = String(k.text ?? "").replace(/\.?\s*Roll initiative[.\u2026]*/i, "...");
+    if (k.id === "lair") k.text = String(k.text ?? "").replace(/\s*Roll initiative[.\u2026]*/i, "");
+  }
+  return kinds;
 }
 export async function setHiddenKinds(list) {
   await game.settings.set(MODULE_ID, "hiddenKinds", list);

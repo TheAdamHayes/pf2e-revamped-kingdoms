@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------------ */
 import { lesson } from "./tutorial.js";
 import { MODULE_ID, escapeHTML, getBonusActionSlots, getBuildings, getDecideState, getFactions, getKingdomName, getKingdomState, getKingdomTurn, getLastTurnReport, getPetitions, getPlacedBuildings, getResearchNodes, getResearchPoints, getResolveState, getTurnBaseline, setActiveEventChoice, setActiveEventId, setActiveEventPage, setBonusActionSlots, setDecideState, setFactions, setKingdomState, setKingdomTurn, setLastTurnReport, setPlacedBuildings, setResearchPoints, setResolveState } from "./data.js";
-import { checkStoryArcs, clampHappiness, ladderRows, tickPetitions, tierOf, tradeIncome, tradeIncomeRows, whisperGM } from "./factions.js";
+import { checkStoryArcs, clampHappiness, ladderRows, lostActions, tickPetitions, tierOf, tradeIncome, tradeIncomeRows, whisperGM } from "./factions.js";
 import { computeDistrictIncome } from "./income.js";
 import { applyCreditAtEndTurn } from "./merchant-credit.js";
 import { duringTurnRows, reportChatHTML, snapshotKingdom, startNewBaseline } from "./turn-report.js";
@@ -149,6 +149,8 @@ export async function finishTurn({ ask = true } = {}) {
       `<p>${arcs.map((a) => `<strong>${escapeHTML(a.faction)}</strong>: "${escapeHTML(a.title)}" is lined up in the event picker.`).join("<br>")}</p>`
     );
   }
+  // An unhappy faction can cost everyone an action in the turn that's starting.
+  await setKingdomState({ ...getKingdomState(), fewerActions: lostActions().reduce((n, l) => n + l.amount, 0) });
   await setKingdomTurn(endingTurn + 1);
 
   // Who did what, by job.

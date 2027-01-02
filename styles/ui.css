@@ -132,22 +132,43 @@
 /* ------------------------------------------------------------------ */
 /* The card that follows the mouse over a district on the map           */
 /* ------------------------------------------------------------------ */
-.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip { border: 0; border-top: 6px solid #2A2013; border-radius: 0; background: linear-gradient(90deg, rgba(62,42,12,.18), transparent 18px, transparent calc(100% - 18px), rgba(62,42,12,.18)), linear-gradient(180deg, #E4D5AE, #D2BD8C); box-shadow: 0 0 0 2px #1A1C1E; color: #1A1C1E; font-family: "RK Alegreya", sans-serif; font-weight: 500; }
-.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 { margin: 0 0 4px; border: 0; color: #1A1C1E; font: 400 20px/1.15 "RK Marcellus", serif; }
-.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__traits, .pf2e-rk-tile-tooltip__effect, .pf2e-rk-tile-tooltip__effect p) { color: #1A1C1E; }
-.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip :is(.pf2e-rk-tile-tooltip__level, .pf2e-rk-tile-tooltip__unavailable) { background: none; color: #8A1C1C; font-weight: 800; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip { width: 268px; max-width: none; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 8px 9px rgba(0,0,0,.65)); color: #1A1C1E; font: 500 16px/1.32 "RK Alegreya", sans-serif; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__cloth { box-sizing: border-box; border-top: 7px solid #2A2013; padding: 10px 18px 34px; background: var(--warp), var(--weft), linear-gradient(90deg, rgba(62,42,12,.2), transparent 20px, transparent calc(100% - 20px), rgba(62,42,12,.2)), linear-gradient(180deg, #E4D5AE, #D2BD8C); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 18px), 0 100%); }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__img { width: 100%; height: auto; margin: 0 0 6px; display: flex; justify-content: center; background-color: transparent; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__img img { width: 100%; max-height: 118px; object-fit: contain; border: 0; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__body { padding: 0; text-align: center; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__mark { height: 46px; color: #5b3d1c; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__mark svg { width: 42px; height: 42px; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 { margin: 0 0 7px; padding: 0; border: 0; text-shadow: none; color: #1A1C1E; font: 400 25px/1.06 "RK Marcellus", serif; text-wrap: balance; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip p { margin: 0 0 6px; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__traits { margin: 0 0 6px; color: #1A1C1E; font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 + .pf2e-rk-tile-tooltip__traits { position: relative; margin: 0 0 9px; padding: 4px 0 5px; border: solid #8A1C1C; border-width: 1px 0; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 + .pf2e-rk-tile-tooltip__traits::before, .pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 + .pf2e-rk-tile-tooltip__traits::after { content: ""; position: absolute; left: 50%; width: 7px; height: 7px; background: #8A1C1C; transform: translateX(-50%) rotate(45deg); }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 + .pf2e-rk-tile-tooltip__traits::before { top: -4px; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip h4 + .pf2e-rk-tile-tooltip__traits::after { bottom: -4px; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__level { display: block; margin: 3px 0 0; padding: 0; background: none; color: #8A1C1C; font: 800 16px/1.1 "RK Alegreya", sans-serif; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__unavailable { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0 0 7px; color: #8A1C1C; font-size: 16px; font-weight: 800; line-height: 1.15; text-align: left; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__unavailable svg { flex: none; width: 20px; height: 20px; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__effect { max-height: 420px; color: #1A1C1E; font-size: 16px; line-height: 1.32; }
+.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip .pf2e-rk-tile-tooltip__effect > :last-child { margin-bottom: 0; }
 .rk-stage.rk-stage.rk-stage .act{display:inline-block;flex:none;font-family:"Pathfinder2eActions","RK Sans",sans-serif;font-weight:400;font-style:normal;line-height:.9;letter-spacing:0;white-space:nowrap}
 .rk-stage.rk-stage.rk-stage .jletter{animation:rku-jink 1.1s calc(1.9s + var(--d)) ease-out both}
 @keyframes rku-jink{0%{opacity:0;color:#8A1C1C}35%{opacity:1;color:#8A1C1C}100%{opacity:1;color:#1A1C1E}}
 .rk-stage.rk-stage.rk-stage .jrule{animation:rku-jrule .9s 1.5s cubic-bezier(.22,.7,.2,1) both}
 @keyframes rku-jrule{from{clip-path:inset(-10px 50%)}to{clip-path:inset(-10px 0)}}
+.rk-stage.rk-stage.rk-stage .glow{will-change:transform;transition:transform .1s linear}
+.rk-stage.rk-stage.rk-stage .glow.resting{transition:transform .55s cubic-bezier(.3,0,.2,1)}
+@media (prefers-reduced-motion:reduce){.rk-stage.rk-stage.rk-stage .glow,.rk-stage.rk-stage.rk-stage .glow.resting{transition:none}}
+.rk-stage.rk-stage.rk-stage .seek{animation:rku-seek 1.1s ease-in-out infinite}
+@keyframes rku-seek{0%,100%{transform:none}25%{transform:translate(3px,-2px)}50%{transform:translate(1px,3px)}75%{transform:translate(-3px,0)}}
+@media (prefers-reduced-motion:reduce){.rk-stage.rk-stage.rk-stage .seek{animation:none}}
 .rk-stage.rk-stage.rk-stage .rule{position:relative;border-top:1px solid #8A1C1C;border-bottom:1px solid #8A1C1C}
 .rk-stage.rk-stage.rk-stage .rule::before,.rk-stage.rk-stage.rk-stage .rule::after{content:"";position:absolute;left:50%;width:7px;height:7px;background:#8A1C1C;transform:translateX(-50%) rotate(45deg)}
 .rk-stage.rk-stage.rk-stage .rule::before{top:-4px}
 .rk-stage.rk-stage.rk-stage .rule::after{bottom:-4px}
 .rk-stage.rk-stage.rk-stage a{color:#8A1C1C}
 .rk-stage.rk-stage.rk-stage a:hover{color:#571313}
-.rk-stage.rk-stage{--warp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");--weft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E")}
+.rk-stage.rk-stage,.pf2e-rk-tile-tooltip.pf2e-rk-tile-tooltip{--warp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E");--weft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .16 0 0 0 0 .04 .23 0 0 0 -.08'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)'/%3E%3C/svg%3E")}
 @keyframes rku-unroll20{from{clip-path:polygon(0 0,100% 0,100% 30%,50% calc(30% - 20px),0 30%)}to{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 20px),0 100%)}}
 @keyframes rku-unroll22{from{clip-path:polygon(0 0,100% 0,100% 30%,50% calc(30% - 22px),0 30%)}to{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 22px),0 100%)}}
 @keyframes rku-unroll10{from{clip-path:polygon(0 0,100% 0,100% 30%,50% calc(30% - 10px),0 30%)}to{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 10px),0 100%)}}
@@ -317,5 +338,5 @@
 .rk-stage.rk-stage.rk-stage .tl:hover{box-shadow:inset 0 0 0 2px #9C7C38}
 .rk-stage.rk-stage.rk-stage .nm{position:absolute;z-index:90;left:58px;top:9px;padding:3px 12px 5px;background:#E4D5AE;color:#1A1C1E;font-family:Alegreya Sans,Alegreya Sans RK,sans-serif;font-weight:800;font-size:17px;line-height:1.3;white-space:nowrap;visibility:hidden;pointer-events:none}
 .rk-stage.rk-stage.rk-stage .tl:hover .nm,.rk-stage.rk-stage.rk-stage .tl:focus-visible .nm{visibility:visible}
-.rk-stage.rk-stage.rk-stage .hide{background:linear-gradient(90deg,transparent 49.6%,rgba(0,0,0,.5) 49.8%,rgba(205,187,146,.09) 50.1%,transparent 51.4%),linear-gradient(180deg,transparent 49.6%,rgba(0,0,0,.5) 49.8%,rgba(205,187,146,.08) 50.1%,transparent 51.6%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='700'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.11' numOctaves='5' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .26 0 0 0 0 .18 .46 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),#1d1613;background-size:100% 100%,100% 100%,900px 700px,auto}
+.rk-stage.rk-stage.rk-stage .hide{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='700'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.11' numOctaves='5' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .26 0 0 0 0 .18 .46 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),#1d1613;background-size:900px 700px,auto}
 @keyframes rku-set{from{transform:scale(1.5);opacity:0}}

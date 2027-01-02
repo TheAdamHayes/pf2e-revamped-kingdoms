@@ -25,6 +25,7 @@ export function readKingdom(decide) {
     buildings: D.getBuildings(),
     placed: D.getPlacedBuildings(),
     nodes: D.getResearchNodes(),
+    goal: D.getResearchGoal(),
     rp: D.getResearchPoints(),
     taxes: D.getFactionTaxes(),
     petitions: D.getPetitions(),

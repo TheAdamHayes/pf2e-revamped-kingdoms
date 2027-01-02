@@ -2,7 +2,7 @@
    treasury, plus the end of turn report. */
 import { TAX_LEVELS, escapeHTML, getLastTurnReport, getResearchRegions, isBuildingResearchUnlocked } from "../data.js";
 import { favourAvailable, ladderRows, tierOf } from "../factions.js";
-import { mayResearch, nodeReady, request } from "../ops.js";
+import { mayResearch, nodeReady, request, wayTo } from "../ops.js";
 import { beginTurn, reportWaiting } from "../turn-report.js";
 import { bg, crestOf, fitSize, gemFor, picturesOf, sign, tint, wash } from "./shared.js";
 import { runesFor } from "./runes.js";
@@ -209,6 +209,22 @@ export function layOut(nodes) {
   return { at: new Map(nodes.map((n, i) => [n.id, [ox + (xs[i] - x0) * zx, oy + (ys[i] - y0) * zy]])), wide, tall, place: (x, y) => [ox + (x - x0) * zx, oy + (y - y0) * zy], zx, zy };
 }
 
+const MID = [(ROOM.l + ROOM.r) / 2, (ROOM.t + ROOM.b) / 2];
+/** Where the tree has been dragged to and how close it is: z, and how far
+ *  its middle sits from the middle of the hide. It never leaves the hide. */
+function lookFrom(view, plan, c = view.cam) {
+  if (!c) return lookFrom(view, plan, { z: 1, x: Math.max(0, (plan.wide - (ROOM.r - ROOM.l)) / 2), y: 0 });
+  const fit = Math.min((ROOM.r - ROOM.l) / (plan.wide || 1), (ROOM.b - ROOM.t) / (plan.tall || 1));
+  const z = Math.max(Math.min(0.8, fit), Math.min(2.4, c.z));
+  // room to spare at the edges once it's any closer than usual, so the
+  // spot under the mouse stays under the mouse
+  const spare = z > Math.min(1, fit) + 0.01 ? 260 : 0;
+  const x = Math.max(0, (plan.wide * z - (ROOM.r - ROOM.l)) / 2 + spare);
+  const y = Math.max(0, (plan.tall * z - (ROOM.b - ROOM.t)) / 2 + spare);
+  return { z, x: Math.max(-x, Math.min(x, c.x)), y: Math.max(-y, Math.min(y, c.y)), roams: x > 0 || y > 0 };
+}
+const pageAt = (c) => `translate(${(MID[0] + c.x - MID[0] * c.z).toFixed(2)}px,${(MID[1] + c.y - MID[1] * c.z).toFixed(2)}px) scale(${c.z.toFixed(4)})`;
+
 export function researchVals(view, L) {
   const S = view.state;
   if (S.pane !== "r") {
@@ -217,12 +233,28 @@ export function researchVals(view, L) {
   }
   const nodes = L.nodes;
   const plan = layOut(nodes);
-  const overX = Math.max(0, (plan.wide - (ROOM.r - ROOM.l)) / 2);
-  const overY = Math.max(0, (plan.tall - (ROOM.b - ROOM.t)) / 2);
-  const pan = [Math.max(-overX, Math.min(overX, S.panX ?? overX)), Math.max(-overY, Math.min(overY, S.panY ?? 0))];
-  const at = (id) => {
-    const p = plan.at.get(id);
-    return p && [p[0] + pan[0], p[1] + pan[1]];
+  const cam = (view.cam = lookFrom(view, plan));
+  const pan = [0, 0];
+  const at = (id) => plan.at.get(id);
+  /** The same spot as it's seen on the hide, after dragging and zooming. */
+  const out = (p) => [MID[0] + view.cam.x + (p[0] - MID[0]) * view.cam.z, MID[1] + view.cam.y + (p[1] - MID[1]) * view.cam.z];
+  // Dragging and zooming slide the finished page about; nothing is drawn
+  // again until the hand stops.
+  const slide = (clip, to) => {
+    view.cam = lookFrom(view, plan, to);
+    const page = clip.querySelector(".page");
+    page.style.willChange = "transform";
+    page.style.transform = pageAt(view.cam);
+    clearTimeout(view.slid);
+    view.slid = setTimeout(() => {
+      page.style.willChange = "";
+      view.redraw();
+    }, 220);
+  };
+  const spot = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const k = r.width / e.currentTarget.offsetWidth || 1;
+    return [(e.clientX - r.left) / k, (e.clientY - r.top) / k];
   };
   const known = (n) => !!n?.unlocked;
   const kind = (n) => (known(n) ? 2 : nodeReady(n, nodes) ? 1 : 0);
@@ -259,6 +291,11 @@ export function researchVals(view, L) {
       links.push({ from, to: n, d: `M${(a[0] + u[0] * ga).toFixed(1)} ${(a[1] + u[1] * ga).toFixed(1)}L${(b[0] - u[0] * gb).toFixed(1)} ${(b[1] - u[1] * gb).toFixed(1)}` });
     }
   }
+  // the way to the page everyone is saving towards
+  const goal = nodes.find((n) => n.id === L.goal && !n.unlocked) ?? null;
+  const way = goal ? wayTo(goal, nodes) : null;
+  const aimAt = (n) => `Research Goal: ${kind(n) ? `${n.name} ` : ""}${L.rp}/${wayTo(n, nodes).cost} RP`;
+  const onWay = (l) => !!way && way.ids.has(l.to.id) && (known(l.from) || way.ids.has(l.from.id));
   const join = (f) => links.filter(f).map((l) => l.d).join(" ") || "M0 0";
   const pictureOf = (n) => {
     if (n.icon) return bg(n.icon);
@@ -274,8 +311,10 @@ export function researchVals(view, L) {
   const gk = now ? kind(now) : 0;
   const cost = Number(now?.cost) || 0;
   const poor = cost > L.rp;
-  const centre = now ? at(now.id) : [460, 360];
+  const middle = () => (now ? out(at(now.id)) : [460, 360]);
+  const centre = middle();
   const f = F ? at(F.id) : [0, 0];
+  const fo = out(f);
 
   const hold = () => {
     if (!may || gk !== 1 || poor || S.holding) return;
@@ -285,6 +324,12 @@ export function researchVals(view, L) {
       view.setState({ holding: false });
       request("research.unlock", { id: now.id });
     }, 1200);
+  };
+  const shine = (el, x, y, rest) => {
+    const glow = el.querySelector(".glow");
+    glow?.classList.toggle("resting", rest);
+    const c = middle();
+    if (glow) glow.style.transform = rest ? `translate(${c[0]}px,${c[1]}px) scale(.62)` : `translate(${x}px,${y}px)`;
   };
   const drop = () => {
     clearTimeout(view.burn);
@@ -297,8 +342,11 @@ export function researchVals(view, L) {
     answer: ANSWER,
     newly: !!F,
     great: !!F?.grantsDomainId,
-    fx: f[0],
-    fy: f[1],
+    fx: fo[0],
+    fy: fo[1],
+    px: f[0],
+    py: f[1],
+    page: pageAt(cam),
     newNear: join((l) => F && l.from.id === F.id && !known(l.to)),
     rp: L.rp,
     rpLabel: `${L.rp} RP`,
@@ -313,8 +361,18 @@ export function researchVals(view, L) {
     rpDone: () => view.setState({ rpEdit: false }),
     editTree: () => view.openEditor("research"),
     lit: join((l) => known(l.from) && known(l.to)),
-    near: join((l) => known(l.from) && !known(l.to) && !(F && l.from.id === F.id)),
-    faint: join((l) => !known(l.from)),
+    way: join(onWay),
+    hasGoal: !!goal,
+    goalName: goal && kind(goal) ? goal.name : "",
+    goalCost: way ? `${L.rp}/${way.cost} RP` : "",
+    goalTip: goal ? aimAt(goal) : "",
+    toGoal: () => {
+      const p = at(goal.id);
+      view.cam = lookFrom(view, plan, { z: view.cam.z, x: -(p[0] - MID[0]) * view.cam.z, y: -(p[1] - MID[1]) * view.cam.z });
+      view.setState({ node: goal.id, holding: false });
+    },
+    near: join((l) => !onWay(l) && known(l.from) && !known(l.to) && !(F && l.from.id === F.id)),
+    faint: join((l) => !onWay(l) && !known(l.from)),
     sx: centre[0],
     sy: centre[1],
     gripOp: S.holding ? 1 : 0,
@@ -328,29 +386,38 @@ export function researchVals(view, L) {
       const x = (e.clientX - r.left) / z;
       const y = (e.clientY - r.top) / z;
       if (view.dragTree) {
-        view.setState({ panX: view.dragTree.x + x - view.dragTree.mx, panY: view.dragTree.y + y - view.dragTree.my });
+        const d = view.dragTree;
+        d.far ||= Math.hypot(x - d.mx, y - d.my) > 5;
+        if (d.far) slide(el, { z: d.z, x: d.x + x - d.mx, y: d.y + y - d.my });
         return;
       }
-      const rest = x > 926;
-      el.classList.toggle("resting", rest);
-      el.style.setProperty("--mx", `${rest ? centre[0] : x}px`);
-      el.style.setProperty("--my", `${rest ? centre[1] : y}px`);
+      shine(el, x, y, x > 926);
     },
     settle: (e) => {
-      const el = e.currentTarget;
       view.dragTree = null;
-      el.classList.add("resting");
-      el.style.setProperty("--mx", `${centre[0]}px`);
-      el.style.setProperty("--my", `${centre[1]}px`);
+      shine(e.currentTarget, 0, 0, true);
     },
     panStart: (e) => {
-      if ((!overX && !overY) || e.button) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      const z = r.width / e.currentTarget.offsetWidth || 1;
-      view.dragTree = { x: pan[0], y: pan[1], mx: (e.clientX - r.left) / z, my: (e.clientY - r.top) / z };
+      view.letGo = null;
+      if (e.button || !view.cam.roams) return;
+      const [mx, my] = spot(e);
+      view.dragTree = { ...view.cam, mx, my, far: false };
     },
-    panEnd: () => (view.dragTree = null),
-    treeCur: overX || overY ? "grab" : "default",
+    panEnd: () => {
+      view.letGo = view.dragTree;
+      setTimeout(() => (view.letGo = null), 50);
+      view.dragTree = null;
+    },
+    // towards whatever's under the mouse
+    zoomTree: (e) => {
+      e.preventDefault();
+      const c = view.cam;
+      const [mx, my] = spot(e);
+      const by = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * 0.0016);
+      const { z } = lookFrom(view, plan, { ...c, z: c.z * by });
+      slide(e.currentTarget, { z, x: mx - MID[0] - ((mx - MID[0] - c.x) / c.z) * z, y: my - MID[1] - ((my - MID[1] - c.y) / c.z) * z });
+    },
+    treeCur: cam.roams ? "grab" : "default",
     ...picturesOf(getResearchRegions()
       .filter((r) => r.isImage)
       .map((r) => {
@@ -387,6 +454,7 @@ export function researchVals(view, L) {
         y: y - 42 * z,
         tilt: [-8, 5, -3, 9, -6, 4, 7][q % 7],
         on: String(on),
+        flag: n === goal,
         past: k === 2,
         clear: k > 0,
         dark: k === 0,
@@ -396,7 +464,7 @@ export function researchVals(view, L) {
         d: pic ? "" : markOf(n),
         fil: k === 2 ? "sepia(1) contrast(1.15)" : "grayscale(1) invert(1) sepia(.45) brightness(.92) contrast(1.15)",
         gc: k === 2 ? "#4a2f12" : "#cdbb92",
-        ink: on ? "#E8B651" : k ? "#cdbb92" : "#a8382d",
+        ink: on || way?.ids.has(n.id) ? "#E8B651" : k ? "#cdbb92" : "#a8382d",
         lw: on ? 2.6 : 1.7,
         dash: k === 1 ? "9 6" : "none",
         nc: on ? "#F4E9C0" : "#cdbb92",
@@ -404,6 +472,8 @@ export function researchVals(view, L) {
         c,
         pc: c > L.rp ? "#c4483a" : "#F4E9C0",
         look: () => {
+          // letting go of a drag isn't a click
+          if (view.letGo?.far) return;
           clearTimeout(view.burn);
           view.setState({ node: n.id, holding: false });
         }
@@ -412,6 +482,12 @@ export function researchVals(view, L) {
     g: now && {
       ...runesFor(now.id, view.plain(now.description)),
       sealed: gk === 2,
+      aims: gk !== 2,
+      aimTip: aimAt(now),
+      aim: () => request("research.goal", { id: now.id }),
+      aimOn: String(now === goal),
+      aimBg: now === goal ? "#8A1C1C" : "transparent",
+      aimInk: now === goal ? "#F4E9C0" : "#5b3d1c",
       stamp: F && F.id === now.id ? "press stamp" : "",
       pool: !!F && F.id === now.id,
       hc: S.holding ? "strain" : poor ? "" : "ready",

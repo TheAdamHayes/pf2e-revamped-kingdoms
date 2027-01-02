@@ -33,7 +33,7 @@ Icons made by [Lorc](https://lorcblog.blogspot.com), [Delapouite](https://delapo
 [game-icons.net](https://game-icons.net). Licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Some have been resized and recoloured.
 
-- **Lorc:** pick and rock, crossed swords, oak, key, broadsword, pine tree, open book, anvil, cog, eye, hunting horn, padlock, hammer and nails
-- **Delapouite:** cave entrance, two fish, ancient ruins, dolmen, camping tent, swamp, trowel, twenty-sided die
+- **Lorc:** pick and rock, crossed swords, oak, key, broadsword, pine tree, open book, anvil, cog, eye, hunting horn, padlock, hammer and nails, magnifying glass, cycle arrows, flying flag, hourglass
+- **Delapouite:** cave entrance, two fish, ancient ruins, dolmen, camping tent, swamp, trowel, twenty-sided die, open folder, centring arrows, village, knight banner
 - **Caro Asercion:** deer head
 - **Sbed:** skull

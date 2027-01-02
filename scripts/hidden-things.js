@@ -21,7 +21,7 @@ export const DEFAULT_HIDDEN_KINDS = [
     "eachTurn": false,
     "land": "PFo",
     "far": 0,
-    "text": "Something's lurking around here. Roll initiative...",
+    "text": "Something's lurking around here...",
     "mark": "ambush"
   },
   {
@@ -32,7 +32,7 @@ export const DEFAULT_HIDDEN_KINDS = [
     "eachTurn": false,
     "land": "MSF",
     "far": 1,
-    "text": "You're cooked. Roll initiative.",
+    "text": "You're cooked.",
     "mark": "lair"
   },
   {

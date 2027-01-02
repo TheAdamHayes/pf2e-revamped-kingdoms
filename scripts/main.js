@@ -1,16 +1,13 @@
 import {
-    RevampedKingdomApp,
-    refreshAllKingdomApps,
-    openOrFocusKingdomApp,
-    focusOrOpen,
-    commitDecideOp,
-    rejectDecideOp,
-    kingdomWindow
+  RevampedKingdomApp,
+  refreshAllKingdomApps,
+  openOrFocusKingdomApp,
+  commitDecideOp,
+  rejectDecideOp,
+  kingdomWindow
 } from "./kingdom.js";
 import { receiveOp } from "./ops.js";
-import { KingdomConfigApp } from "./kingdom-config.js";
 import { openConfig } from "./ui/config-view.js";
-import { ResearchTreeApp, refreshAllResearchApps } from "./research.js";
 import { ensureTurnBaseline } from "./turn-report.js";
 import { animateRichText } from "./rich-text.js";
 import {
@@ -55,6 +52,8 @@ import {
     getQuestlineProgress,
     setQuestlineProgress,
     getResearchNodes,
+    getResearchGoal,
+    setResearchGoal,
     setResearchNodes,
     getResearchRegions,
     setResearchRegions,
@@ -82,14 +81,13 @@ import {
     setResolveState
 } from "./data.js";
 import {
-    unlockAllTiles,
-    recenterAllDistrictTiles,
-    clearHexOverlays,
-    clearReconMarkers,
-    completeDueTransformations,
-    refreshOverlays,
-    initHoverTooltips,
-    registerKingdomControls
+  unlockAllTiles,
+  recenterAllDistrictTiles,
+  clearHexOverlays,
+  clearReconMarkers,
+  completeDueTransformations,
+  initHoverTooltips,
+  registerKingdomControls
 } from "./hexes.js";
 import { leaveMap, startMapJob } from "./ui/map-view.js";
 import { startTutorial } from "./ui/tutorial-part.js";
@@ -157,7 +155,8 @@ function buildFullSnapshot() {
         research: {
             nodes: getResearchNodes(),
             regions: getResearchRegions(),
-            points: getResearchPoints()
+            points: getResearchPoints(),
+            goal: getResearchGoal()
         },
         tilePlacementDefaults: {
             ...getScatterSettings(),
@@ -222,6 +221,7 @@ async function restoreBackup(snapshot) {
         if (map?.reconnoiteredHexes) await setReconnoiteredHexes(map.reconnoiteredHexes);
         if (research?.nodes) await setResearchNodes(research.nodes);
         if (research?.regions) await setResearchRegions(research.regions);
+        if (research) await setResearchGoal(research.goal);
         if (typeof research?.points === "number") await setResearchPoints(research.points);
         if (tilePlacementDefaults) {
             const { min, max, scale, singleBuildingScale } = tilePlacementDefaults;
@@ -244,7 +244,6 @@ async function restoreBackup(snapshot) {
     }
 
     refreshAllKingdomApps();
-    refreshAllResearchApps();
     game.socket.emit(`module.${MODULE_ID}`, { action: "refresh" });
     ui.notifications.info("Kingdom data restored from backup.");
 }
@@ -269,15 +268,27 @@ Hooks.once("init", () => {
         restricted: false
     });
 
+    // Opens the Kingdom window, or puts it away again. Everyone can change
+    // the key in Configure Controls.
+    game.keybindings.register(MODULE_ID, "openKingdom", {
+        name: "Open Kingdom Management",
+        editable: [{ key: "KeyK", modifiers: ["Shift"] }],
+        onDown: () => {
+            const app = kingdomWindow();
+            const front = app?.rendered && !app.minimized && (!ui.activeWindow || ui.activeWindow === app);
+            if (front) app.close();
+            else openOrFocusKingdomApp();
+            return true;
+        }
+    });
+
     // Expose to global scope for easy macro access
     game.modules.get(MODULE_ID).api = {
-        // All three bring an already-open window forward instead of
+        // Both bring an already-open window forward instead of
         // making a second copy of it.
         open: () => openOrFocusKingdomApp(),
         openConfig: (section) => openConfig(section),
-        openFullConfig: (section) => KingdomConfigApp.openAt(section ?? "domains"),
         openResearchTree: () => (game.user.isGM ? openConfig("research") : openOrFocusKingdomApp().view.setState({ pane: "r" })),
-        openFullResearchTree: () => focusOrOpen(ResearchTreeApp),
         // Jobs on the map. Used by GM Tools, and kept under their old
         // names for anyone with a macro that calls them.
         startMapJob,
@@ -340,7 +351,6 @@ Hooks.once("ready", () => {
             kingdomWindow()?.view.hearWhisper(payload.whisper);
         } else if (payload?.action === "refresh") {
             refreshAllKingdomApps();
-            refreshAllResearchApps();
         } else if (payload?.action === "pullToScreen") {
             // Every connected client (GM's own emit doesn't loop back to
             // itself — standard socket broadcast behavior) opens or

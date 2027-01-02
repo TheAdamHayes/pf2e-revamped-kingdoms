@@ -31,6 +31,8 @@ import {
   setResearchPoints,
   getResearchNodes,
   setResearchNodes,
+  getResearchGoal,
+  setResearchGoal,
   getBuildings,
   getTransformations,
   getEvents,
@@ -540,6 +542,7 @@ defineOp("research.unlock", "any", async ({ id }, { user }) => {
   node.unlocked = true;
   await setResearchPoints(points - cost);
   await setResearchNodes(nodes);
+  if (getResearchGoal() === id) await setResearchGoal("");
   const building = getBuildings().find((b) => b.id === node.grantsBuildingId);
   const change = getTransformations().find((t) => t.id === node.grantsTransformationId);
   const job = getDomains().find((d) => d.id === node.grantsDomainId);
@@ -552,6 +555,30 @@ defineOp("research.unlock", "any", async ({ id }, { user }) => {
         : "";
   await ChatMessage.create({ speaker: { alias: "Kingdom" }, content: `<div class="pf2e-rk-effect-card"><h3>Research Unlocked: ${escapeHTML(node.name)}</h3>${node.description ?? ""}${gives}</div>` });
 });
+/** Anyone can point at a page for everyone to save towards. */
+defineOp("research.goal", "any", async ({ id }) => {
+  const node = getResearchNodes().find((n) => n.id === id);
+  await setResearchGoal(node && !node.unlocked && getResearchGoal() !== id ? id : "");
+});
+/** Every locked page on the way to one, itself included. Where any one
+ *  page will do, it takes the cheapest way. */
+export function wayTo(node, nodes) {
+  const done = new Map();
+  const price = (ids) => [...ids].reduce((t, id) => t + (Number(nodes.find((n) => n.id === id)?.cost) || 0), 0);
+  const go = (n) => {
+    if (n.unlocked) return new Set();
+    if (done.has(n.id)) return done.get(n.id);
+    done.set(n.id, new Set([n.id]));
+    const before = (n.prerequisites ?? []).map((id) => nodes.find((x) => x.id === id)).filter(Boolean);
+    const ways = before.map(go);
+    const pick = n.prerequisiteMode === "any" && ways.length ? [ways.reduce((a, b) => (price(b) < price(a) ? b : a))] : ways;
+    const all = new Set([n.id, ...pick.flatMap((w) => [...w])]);
+    done.set(n.id, all);
+    return all;
+  };
+  const ids = go(node);
+  return { ids, cost: price(ids) };
+}
 defineOp("research.relock", "gm", async ({ id }) => {
   const nodes = getResearchNodes();
   const node = nodes.find((n) => n.id === id);

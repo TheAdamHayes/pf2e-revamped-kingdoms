@@ -97,10 +97,16 @@ export function markTerms(root) {
 }
 
 /** Plain words out of GM-written HTML. */
+const plain = new Map();
 export function plainText(html) {
-  const d = document.createElement("template");
-  d.innerHTML = html ?? "";
-  return d.content.textContent.trim();
+  const key = String(html ?? "");
+  if (!plain.has(key)) {
+    const d = document.createElement("template");
+    d.innerHTML = key;
+    if (plain.size > 600) plain.clear();
+    plain.set(key, d.content.textContent.trim());
+  }
+  return plain.get(key);
 }
 
 /** Any picture path, ready to sit in a style. */

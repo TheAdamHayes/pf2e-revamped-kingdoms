@@ -9,8 +9,8 @@
 import {
   getDomains,
   getUniversalActions,
-  getDecideState,
   getBonusActionSlots,
+  getKingdomState,
   getClaimedHexes,
   getFestivalCost,
   isDomainResearchUnlocked
@@ -18,7 +18,6 @@ import {
 import { favourActions } from "./factions.js";
 import { firstAction, firstCost, lesson } from "./tutorial.js";
 export { shortRole } from "./role-name.js";
-import { shortRole } from "./role-name.js";
 
 /* ------------------------------------------------------------------ */
 /* The rules, kept separate from the screen so they can be tested       */
@@ -130,10 +129,11 @@ export function clearPicks(state) {
   return { seats, ops: [] };
 }
 
-/** Actions each role gets a turn: three, plus one per finished Obelisk. */
+/** Actions each role gets a turn: three, plus one per finished Obelisk,
+ *  less any an unhappy faction cost them at the end of last turn. */
 export function totalActions() {
   const n = lesson();
-  return n === 1 || n === 2 ? 3 : 3 + getBonusActionSlots();
+  return n === 1 || n === 2 ? 3 : Math.max(1, 3 + getBonusActionSlots() - (Number(getKingdomState().fewerActions) || 0));
 }
 /** The tutorial's first turn has room for a single action. */
 export const slotsFor = (domainId) => (lesson() === 1 ? firstCost(domainId) : totalActions());
@@ -194,8 +194,6 @@ export function kwForTimes(ability, times) {
   for (let i = 0; i < times; i++) sum += knownKw(ability, i);
   return sum;
 }
-
-export const signed = (n) => (n > 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
 
 /* ------------------------------------------------------------------ */
 /* Who's who                                                            */

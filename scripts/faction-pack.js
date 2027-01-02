@@ -10,7 +10,8 @@
  *
  * In the data below, "@key" stands for a pack faction and "#key" for a
  * pack event. They're swapped for real ids when the pack is applied. */
-import { getFactions, setFactions, getEvents, setEvents } from "./data.js";
+import { getFactions, setFactions, getEvents, setEvents, escapeHTML } from "./data.js";
+import { SHOW_LEADERS } from "./factions.js";
 
 const IMG = "modules/pf2e-revamped-kingdoms/images";
 
@@ -591,4 +592,41 @@ export async function applyPack(mapping) {
   await setFactions(result.factions);
   await setEvents(result.events);
   return result;
+}
+
+/** Asks which of the world's factions each pack faction matches, then adds it. */
+export async function askFactionPack() {
+  if (!game.user.isGM) return;
+  const factions = getFactions();
+  const tierLabel = { main: "main faction", minor: "minor faction", patron: "patron" };
+  const rows = PACK_FACTIONS.map((pf) => {
+    const guess = guessMatch(pf, factions);
+    const options = [
+      `<option value="new"${guess === "new" ? " selected" : ""}>Add it as a new faction</option>`,
+      `<option value="skip">Leave it out</option>`,
+      ...factions.map(
+        (f) => `<option value="${escapeHTML(f.id)}"${guess === f.id ? " selected" : ""}>Fill in my "${escapeHTML(f.name)}"</option>`
+      )
+    ].join("");
+    return `<div class="form-group"><label>${escapeHTML(pf.data.name)} <span class="hint">(${tierLabel[pf.data.tier]}${SHOW_LEADERS ? `, led by ${escapeHTML(pf.data.leaderName)}` : ""})</span></label><select name="${pf.key}">${options}</select></div>`;
+  }).join("");
+
+  const mapping = await foundry.applications.api.DialogV2.prompt({
+    window: { title: "Add the Faction Pack" },
+    classes: ["pf2e-rk-dialog"],
+    position: { width: 560 },
+    content: `<p>This gives your factions ${SHOW_LEADERS ? "leaders, " : ""}rivals, ladders and favours, and adds ${PACK_EVENTS.length} events, petitions and faction stories.</p><p>It only fills in fields that are empty, so anything you've already written stays as it is. New factions start outside the kingdom until an event (or you) brings them in.</p>${rows}`,
+    ok: {
+      label: "Add it",
+      callback: (event, button) => Object.fromEntries(PACK_FACTIONS.map((pf) => [pf.key, button.form.elements[pf.key]?.value ?? "new"]))
+    },
+    rejectClose: false
+  }).catch(() => null);
+  if (!mapping) return;
+
+  const result = await applyPack(mapping);
+  ui.notifications.info(
+    `Faction Pack added: ${result.factionsFilled} faction(s) filled in, ${result.factionsAdded} new, ${result.eventsAdded} event(s) added.`
+  );
+  return true;
 }

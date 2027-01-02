@@ -12,7 +12,7 @@
 /* The shop discount (+3) and the -3 step are still read at the table.  */
 /* ------------------------------------------------------------------ */
 
-import { getFactions, getKingdomState, getKingdomTurn, escapeHTML } from "./data.js";
+import { getFactions, getKingdomState, getKingdomTurn } from "./data.js";
 import { clampHappiness } from "./factions.js";
 
 export const CREDIT_LIMIT = 5;
@@ -123,7 +123,3 @@ export function applyCreditAtEndTurn(kingdomState, factions = getFactions(), tur
   return result;
 }
 
-/** Short HTML line for the build picker. */
-export function dealBadgeHTML(faction) {
-  return `<div class="pf2e-rk-bpicker__deal"><i class="fa-solid fa-tags" aria-hidden="true"></i> ${escapeHTML(faction.name)} are delighted: your first building this turn can be half price (not Milestone Obelisks).</div>`;
-}

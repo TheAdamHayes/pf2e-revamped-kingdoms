@@ -16,13 +16,10 @@ import { reduceDecide, liveRules } from "./decide.js";
 import { favourActions } from "./factions.js";
 import { onOpSaved } from "./ops.js";
 import { finishTurn, onTurnSaved, turnDialog } from "./turn.js";
-import { KingdomConfigApp } from "./kingdom-config.js";
 import { StageApp } from "./ui/stage-app.js";
 import { ConfigApp, openConfig } from "./ui/config-view.js";
 import { KingdomView } from "./ui/kingdom-view.js";
 import { refreshMap } from "./ui/map-view.js";
-
-const { ApplicationV2 } = foundry.applications.api;
 
 /* Tracks every currently-open window from this module — both the main
    Kingdom app and the GM Config app — so minimize/restore (used while a
@@ -80,7 +77,6 @@ function renderKingdomWindowsNow() {
   for (const app of openWindows) {
     if (app instanceof RevampedKingdomApp) app.view?.redraw();
     else if (app instanceof ConfigApp) app.view.redraw();
-    else if (app instanceof KingdomConfigApp) app.render();
   }
 }
 

@@ -7,7 +7,6 @@
 /* ------------------------------------------------------------------ */
 
 import {
-  MODULE_ID,
   getDomains,
   setDomains,
   getUniversalActions,
@@ -21,7 +20,6 @@ import {
   getKingdomState,
   setKingdomState,
   DEFAULT_DOMAINS,
-  DEFAULT_UNIVERSAL_ACTIONS,
   DEFAULT_BUILDINGS,
   DEFAULT_TRANSFORMATIONS,
   DEFAULT_RESEARCH_NODES,
@@ -310,33 +308,6 @@ export const BALANCE_CHANGES = [
     }
   }
 ];
-
-/** Shows the tick-box dialog and applies whatever the GM picks. */
-export async function runBalanceUpdate() {
-  if (!game.user.isGM) return null;
-  const rows = BALANCE_CHANGES.map((c) => {
-    const ok = c.available ? c.available() : true;
-    return `<label class="rk-balance-row${ok ? "" : " is-disabled"}">
-      <input type="checkbox" name="${c.id}" ${!ok ? "disabled" : c.defaultOn ? "checked" : ""}>
-      <span><strong>${c.label}</strong>${c.detail ? `<small>${c.detail}</small>` : ""}${ok ? "" : `<small>Not available: ${c.unavailableText ?? "your research tree already has nodes."}</small>`}</span>
-    </label>`;
-  }).join("");
-
-  const picked = await foundry.applications.api.DialogV2.prompt({
-    window: { title: "Apply the balance update" },
-    classes: ["pf2e-rk-dialog", "rk-balance-dialog"],
-    position: { width: 560 },
-    content: `<p>Tick the changes to apply to this world. Only the newest one starts ticked, so changes you've already applied aren't redone by accident. Your own domains, buildings and events are kept; only the parts listed change.</p><p><em>Download a backup first if you might want to undo this.</em></p><div class="rk-balance-list">${rows}</div>`,
-    ok: {
-      label: "Apply",
-      icon: "fa-solid fa-scale-balanced",
-      callback: (event, button) => BALANCE_CHANGES.filter((c) => button.form.elements[c.id]?.checked).map((c) => c.id)
-    },
-    rejectClose: false
-  }).catch(() => null);
-  if (!picked?.length) return null;
-  return applyBalance(picked);
-}
 
 /** Applies the chosen changes, in order, and returns what was done. */
 export async function applyBalance(picked) {

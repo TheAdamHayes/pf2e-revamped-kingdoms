@@ -6,7 +6,6 @@
 import {
   MODULE_ID,
   escapeHTML,
-  cssUrl,
   getBuildings,
   getClaimedHexes,
   getPlacedBuildings,
@@ -622,15 +621,24 @@ function ensureTooltipEl() {
   return tooltipEl;
 }
 
+const HOURGLASS = "M8.69 1.8v3.89h31.1v-3.89H8.69zM11.2 7.44V40.64h2.09V7.44H11.2zm4.37 0c.3 4.06 1.25 7.69 2.6 10.4 1.66 3.31 3.83 5.13 6.01 5.13 2.18 0 4.34 -1.82 6 -5.13 1.36 -2.71 2.3 -6.34 2.6 -10.4H15.57zm19.61 0V40.64h2.09V7.44h-2.09zm-11 17.36c-2.18 0 -4.35 1.82 -6.01 5.13 -1.39 2.78 -2.35 6.52 -2.63 10.71H32.81c-.27 -4.19 -1.24 -7.93 -2.63 -10.71 -1.66 -3.31 -3.83 -5.13 -6 -5.13zM8.69 42.4v3.89h31.1V42.4H8.69z";
+const LENS = "M31.29 1.89c-3.75 0 -7.5 1.43 -10.35 4.28 -5.5 5.5 -5.7 14.32 -.6 20.06l-1.48 1.48 1.24 1.24 1.48 -1.48c5.74 5.1 14.56 4.9 20.06 -.6 5.71 -5.71 5.71 -14.99 0 -20.7C38.79 3.32 35.04 1.89 31.29 1.89zm0 1.74c3.3 0 6.59 1.26 9.11 3.78 5.04 5.04 5.04 13.18 0 18.22 -4.83 4.83 -12.51 5.03 -17.58 .6l.02 -.02c-.22 -.19 -.44 -.39 -.65 -.6 -.21 -.21 -.4 -.42 -.59 -.64l-.02 .02c-4.43 -5.07 -4.23 -12.75 .6 -17.58C24.7 4.89 28 3.63 31.29 3.63zm0 1.76c-2.84 0 -5.68 1.09 -7.86 3.26 -4.35 4.35 -4.35 11.37 0 15.71 .95 .95 2.03 1.69 3.18 2.23 -2.34 -1.79 -3.84 -4.61 -3.84 -7.78 0 -1.44 .31 -2.8 .86 -4.03 -.39 1.92 .04 3.83 1.36 5.15 2.3 2.3 6.44 1.9 9.25 -.9 2.8 -2.8 3.2 -6.94 .9 -9.25 -.22 -.22 -.46 -.42 -.72 -.59 4.23 .81 7.5 4.34 7.9 8.71 .42 -3.29 -.64 -6.72 -3.17 -9.25 -2.17 -2.17 -5.01 -3.26 -7.85 -3.26zM16.59 27.91L3.95 40.55l3.24 3.24L19.83 31.15l-3.24 -3.24zM3.75 42.83L2.25 44.32 3.49 45.56l1.5 -1.5L3.75 42.83z";
+const mark = (d) => `<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="${d}"/></svg>`;
+
 function showTooltipContent(html) {
   const el = ensureTooltipEl();
-  el.innerHTML = html;
-  el.style.display = "flex";
+  // the outside carries the shadow, the inside is the cloth
+  el.innerHTML = `<div class="pf2e-rk-tile-tooltip__cloth">${html}</div>`;
+  el.style.display = "block";
 
   if (tooltipMoveHandler) document.removeEventListener("pointermove", tooltipMoveHandler);
   tooltipMoveHandler = (event) => {
-    el.style.left = `${event.clientX + 18}px`;
-    el.style.top = `${event.clientY + 18}px`;
+    // beside the mouse, on whichever side there's room for it
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const x = event.clientX + 18 + w > window.innerWidth - 8 ? event.clientX - 18 - w : event.clientX + 18;
+    el.style.left = `${Math.max(8, x)}px`;
+    el.style.top = `${Math.max(8, Math.min(event.clientY + 18, window.innerHeight - 8 - h))}px`;
   };
   document.addEventListener("pointermove", tooltipMoveHandler);
 }
@@ -643,22 +651,28 @@ function showBuildingTooltip(building, record) {
   const capacity = building.storageCapacity ?? 0;
   const stored = record?.storedKw ?? 0;
   showTooltipContent(`
-    ${building.tileImage ? `<div class="pf2e-rk-tile-tooltip__img" style="background-image:${escapeHTML(cssUrl(building.tileImage))}"></div>` : ""}
+    ${building.tileImage ? `<div class="pf2e-rk-tile-tooltip__img"><img src="${escapeHTML(building.tileImage)}" alt=""></div>` : ""}
     <div class="pf2e-rk-tile-tooltip__body">
       <h4>${escapeHTML(building.name)}${level > 1 ? ` <span class="pf2e-rk-tile-tooltip__level">Level ${level}</span>` : ""}</h4>
       ${building.traits?.length ? `<p class="pf2e-rk-tile-tooltip__traits">${escapeHTML(building.traits.join(", "))}</p>` : ""}
       ${isStore ? `<p class="pf2e-rk-tile-tooltip__traits">Trades items up to party level + ${level}</p>` : ""}
       ${capacity > 0 ? `<p class="pf2e-rk-tile-tooltip__traits">Storage: ${stored}/${capacity} KW${stored >= capacity ? " (full — earning its bonus)" : ""}</p>` : ""}
-      ${turnsRemaining > 0 ? `<p class="pf2e-rk-tile-tooltip__unavailable">&#9203; Under construction — ${turnsRemaining} more kingdom turn(s)</p>` : ""}
-      ${unavailableTurns > 0 ? `<p class="pf2e-rk-tile-tooltip__unavailable">&#9203; Unavailable for ${unavailableTurns} more kingdom turn(s)</p>` : ""}
+      ${turnsRemaining > 0 ? `<p class="pf2e-rk-tile-tooltip__unavailable">${mark(HOURGLASS)}Under construction — ${turnsRemaining} more kingdom turn(s)</p>` : ""}
+      ${unavailableTurns > 0 ? `<p class="pf2e-rk-tile-tooltip__unavailable">${mark(HOURGLASS)}Unavailable for ${unavailableTurns} more kingdom turn(s)</p>` : ""}
       <div class="pf2e-rk-tile-tooltip__effect">${building.effect ?? ""}</div>
     </div>`);
+  // a very small picture is never blown up past twice its size
+  const img = tooltipEl.querySelector("img");
+  const fit = () => (img.style.maxHeight = `${Math.min(118, img.naturalHeight * 2 || 118)}px`);
+  if (img?.complete) fit();
+  else img?.addEventListener("load", fit);
 }
 
 function showReconTooltip() {
   showTooltipContent(`
     <div class="pf2e-rk-tile-tooltip__body">
-      <h4>&#128270; Reconnoitered</h4>
+      <div class="pf2e-rk-tile-tooltip__mark">${mark(LENS)}</div>
+      <h4>Reconnoitered</h4>
       <div class="pf2e-rk-tile-tooltip__effect"><p>Claiming this hex will be free, once.</p></div>
     </div>`);
 }
