@@ -92,6 +92,7 @@ export function decideVals(view, L) {
     const own = d.abilities ?? [];
     const all = [...own, ...L.general];
     const look = all.find((a) => a.title === S.look) ?? all.find((a) => a.title === seat.picks[0]?.title) ?? all[0];
+    view.looking = look?.title ?? "";
     const had = (a) => (costsOf(a).length > 1 ? seat.picks.find((p) => p.title === a.title)?.cost ?? 0 : 0);
     const fits = (a, c) => may && c <= room + had(a) && c !== had(a);
     const add = (a, c) => {

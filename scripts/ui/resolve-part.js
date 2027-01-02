@@ -3,11 +3,10 @@ import { TAX_LEVELS, getReconnoiteredHexes } from "../data.js";
 import { clampHappiness, tierOf } from "../factions.js";
 import { HOSTILE, bribeCost, costOf, festivalPrice, kindOf, liveAbility, request, taxResult, wartimeResult } from "../ops.js";
 import { shortRole } from "../decide.js";
-import { lesson } from "../tutorial.js";
 import { artFor, costMark, fitSize, gemFor, personOf, plural, sign, tint } from "./shared.js";
 
 /* Actions that are settled on the map, and the words on their button. */
-const ON_MAP = {
+export const ON_MAP = {
   claim: ["claim", "Choose a Hex"],
   "mark-reconnoitered": ["explore", "Choose a Hex"],
   advance: ["explore", "Choose a Hex"],
@@ -195,7 +194,7 @@ function choices(view, L, e) {
       const most = Number(a.gainKwMax) || 3;
       if (a.needsRecon && !getReconnoiteredHexes().length) return go(`+${most} KW`, false, () => false);
       if (most <= 1) return go(`+${most} KW`, true, () => request("gain", { entryId, amount: most }));
-      const spend = Math.max(0, Math.min(most, S.spend ?? (lesson() === 2 ? 1 : Number(a.kwEffect) || 0)));
+      const spend = Math.max(0, Math.min(most, S.spend ?? (view.wonFight ? 1 : Number(a.kwEffect) || 0)));
       Object.assign(c, { gain: true, gainNow: `${spend ? "+" : ""}${spend} KW`, less: () => view.setState({ spend: Math.max(0, spend - 1) }), more: () => view.setState({ spend: Math.min(most, spend + 1) }) });
       return go(a.title ?? e.action, true, () => request("gain", { entryId, amount: spend }));
     }

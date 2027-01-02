@@ -110,6 +110,20 @@ export function priceOf(job, key, M, o = {}) {
   return Math.max(0, raw - (Number(o.discount) || 0));
 }
 
+/** Whether a job on the map has anywhere to be done right now: "" when it
+ *  has, "kw" when it's only the price, "none" when there's nowhere. */
+export function mapTrouble(job, entry = null) {
+  const M = readMap();
+  if (!M.scene) return "";
+  if (job === "explore" && M.scouted.size >= MAX_SCOUTED) return "none";
+  const places = ["claim", "explore"].includes(job) ? [...new Set([...M.own].flatMap((k) => hexesRound(k, M.scene)))] : job === "build" ? [...M.own] : [...M.at.keys()];
+  const fits = places.filter((k) => !whyNot(job, k, M));
+  const lots = job === "build" ? buildable(M).filter((b) => meetsFaction(b, M.factions)) : [null];
+  if (!fits.length || !lots.length || (job === "move" && fits.length < 2)) return "none";
+  const o = { discount: entry?.discount };
+  return lots.some((building) => fits.some((k) => (priceOf(job, k, M, { ...o, building }) ?? 0) <= M.kw)) ? "" : "kw";
+}
+
 /* ------------------------------------------------------------------ */
 /* Making the change                                                    */
 /* ------------------------------------------------------------------ */

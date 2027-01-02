@@ -1,14 +1,16 @@
 /* The tutorial on each player's screen: a red pencil ring round the next
    thing to do, with a note when it needs one. Nothing has to be clicked
    away; the ring moves on when the thing is done. */
-import { MODULE_ID, getActiveEventChoice, getActiveEventId, getBuildings, getClaimedHexes, getDomains, getFactions, getHiddenKinds, getKingdomName, getLastTurnReport, getUniversalActions } from "../data.js";
+import { MODULE_ID, getActiveEventChoice, getActiveEventId, getBuildings, getClaimedHexes, getDomains, getFactions, getHiddenHexes, getHiddenKinds, getReconnoiteredHexes, getKingdomName, getLastTurnReport, getUniversalActions } from "../data.js";
 import { firstAction, jobKey, lesson, tutorialState } from "../tutorial.js";
 import { beginTutorial, endTutorial, settle, showName } from "../tutorial-ops.js";
 import { holderOf } from "../decide.js";
 import { shortRole } from "../role-name.js";
 import { kingdomScene, onThisScene } from "../land.js";
-import { MAX_SCOUTED } from "../map-ops.js";
-import { nodeReady } from "../ops.js";
+import { mapTrouble, priceOf } from "../map-ops.js";
+import { festivalPrice, kindOf, liveAbility, mayResearch, nodeReady, taxResult, wartimeResult } from "../ops.js";
+import { clampHappiness, tierOf } from "../factions.js";
+import { ON_MAP } from "./resolve-part.js";
 import { reportWaiting } from "../turn-report.js";
 import { bg, fitSize, personOf, plainText, titleOf } from "./shared.js";
 
@@ -98,6 +100,40 @@ function reading(view, id, ms = 7000) {
 /** Everything in the timeline has been done. */
 const list0 = (L) => L.resolve.entries.every((e) => e.resolved);
 
+/* ---------------- what can be done right now ---------------- */
+
+/** Pages this person could unlock this minute, cheapest first. */
+const pagesInReach = (L) => (mayResearch(game.user, L.decide.seats) ? L.nodes.filter((x) => x.name?.trim() && nodeReady(x, L.nodes) && (Number(x.cost) || 0) <= L.rp).sort((a, b) => (Number(a.cost) || 0) - (Number(b.cost) || 0)) : []);
+
+/** Why an action can't be finished as things stand: "kw" when there isn't
+ *  the money, "none" when there's nothing to do it to, "" when it can be. */
+function trouble(e, L) {
+  const kind = kindOf(e);
+  const mains = L.present.filter((f) => tierOf(f).id === "main");
+  const none = (any) => (any ? "" : "none");
+  if (ON_MAP[kind]) return mapTrouble(ON_MAP[kind][0], e);
+  switch (kind) {
+    case "festival":
+      return none(L.present.some((f) => clampHappiness(f, (f.happiness ?? 0) + 1) !== (f.happiness ?? 0))) || (L.kingdom.kw < festivalPrice(e) ? "kw" : "");
+    case "set-taxes":
+      return none(mains.length);
+    case "levy-taxes":
+      return none(mains.some((f) => L.taxes[f.id] && ((e.cost ?? 1) >= 3 || !taxResult(f, L.taxes[f.id]).refused)));
+    case "wartime-efforts":
+      return none(mains.some((f) => wartimeResult(f, true).kw || wartimeResult(f, false).kw));
+    case "gain-kw":
+      return none(!(liveAbility(e) ?? e).needsRecon || getReconnoiteredHexes().length);
+    default:
+      return "";
+  }
+}
+
+/** Something to fight has been found, so there was a fight to win. */
+function foundFight() {
+  const kinds = new Set(getHiddenKinds().filter((k) => k.does === "fight").map((k) => k.id));
+  return getHiddenHexes().some((h) => h.known && kinds.has(h.kind));
+}
+
 /* ---------------- what to point at ---------------- */
 
 function hint(view, L) {
@@ -132,9 +168,14 @@ function hint(view, L) {
     if (hold && hold.getAttribute("aria-disabled") !== "true") return { id: "hold", box: box(hold, 30, 24), side: "l", say: "Click and hold...", w: 240 };
     if (S.fresh) return null;
     // the page that's open costs too much: point at one that doesn't
-    const can = L.nodes.filter((x) => nodeReady(x, L.nodes) && (Number(x.cost) || 0) <= L.rp);
-    const page = L.rp > 0 && all('[role="dialog"][aria-label="Research"] button').find((b) => can.some((x) => (b.getAttribute("aria-label") ?? "").startsWith(x.name)) && b.getAttribute("aria-pressed") !== "true");
-    if (page) return { id: "page", box: box(page, 16, 16) };
+    const can = pagesInReach(L);
+    if (can.length) {
+      const sheet = box(one('[role="dialog"][aria-label="Research"] [data-page]'), 0, 0);
+      const seen = (b) => b[0] > 70 && b[0] < (sheet ? sheet[0] - sheet[2] / 2 - 40 : 1370) && b[1] > 130 && b[1] < 1000;
+      const page = can.map((x) => ({ x, at: box(one(`[data-node="${CSS.escape(x.id)}"]`), 16, 16) })).find((p) => p.at && seen(p.at));
+      // dragged out of sight: they're looking around, so leave them to it
+      return page ? { id: `page${page.x.id}`, box: page.at } : null;
+    }
     return { id: "shut", box: box(one('[role="dialog"][aria-label="Research"] button[aria-label="Close"]'), 20, 20) };
   }
   if (S.pane) return null;
@@ -143,7 +184,7 @@ function hint(view, L) {
   if (view.tab === "decide") {
     const nav = () => going && !list0(L) && { id: "resolve", box: box(all("nav button")[1], 20, 20) };
     if (n === 3) {
-      if (L.rp > 0 && !view.sawResearch) return { id: "rp", box: box(one('[aria-expanded="false"] ~ div button:last-child') ?? all("header button").find((b) => b.textContent === "Research"), 24, 24), say: "You can spend your RP here.", w: 300 };
+      if (!view.sawResearch && pagesInReach(L).length) return { id: "rp", box: box(one('[aria-expanded="false"] ~ div button:last-child') ?? all("header button").find((b) => b.textContent === "Research"), 24, 24), say: "You can spend your RP here.", w: 300 };
       if (gm ? !held.length && !S.browsing : !L.mySeat) return { id: "any", box: [720, box(one(".jobrow .job h2"))?.[1] ?? 600, 1360, 66], say: "You can select any available job.", w: 330 };
       if (gm && held.every((d) => L.seat(d.id).sealed)) return { id: "resolve", box: box(all("nav button")[1], 20, 20) };
       return nav() || null;
@@ -178,12 +219,12 @@ function hint(view, L) {
     const spend = all('header [data-tip="KW"] > div').at(-1);
     if (used && /^\u2212/.test(spend?.textContent.trim() ?? "")) return { id: "cost", box: box(spend, 40, 34), say: "This is how much it costs.", w: 300 };
     const opts = all('main > section button[aria-label^="Add,"]');
-    if (!used && jobKey(getDomains().find((d) => d.id === seatId)) === "magister" && opts.length > 2) {
+    if (!used && jobKey(getDomains().find((d) => d.id === seatId)) === "magister" && opts.length > 2 && max >= 3 && /^research$/i.test(view.looking ?? "")) {
       const a = box(opts[0], 0, 0);
       const b = box(opts.at(-1), 0, 0);
       return { id: "rp3", box: [(a[0] - a[2] / 2 + b[0] + b[2] / 2) / 2, a[1], b[0] + b[2] / 2 - a[0] + a[2] / 2 + 24, a[3] + 20], side: "u", say: "You may spend up to 3 actions to gain that much RP.", w: 330 };
     }
-    return { id: "three", box: s, side: "u", ...(used ? {} : { say: "You start each turn with three actions.", w: 270 }) };
+    return { id: "three", box: s, side: "u", ...(used || max !== 3 ? {} : { say: "You start each turn with three actions.", w: 270 }) };
   }
 
   /* ---- Resolve ---- */
@@ -210,7 +251,9 @@ function hint(view, L) {
     if (gm && n === 1 && at === 0 && reading(view, "order")) return order;
     const shut = (b) => b.disabled || b.getAttribute("aria-disabled") === "true";
     const faces = [...(sec.querySelector('[role="group"][aria-label="Factions"]')?.querySelectorAll("button") ?? [])];
-    if (gm && (stuck.has(e.id) || (faces.length && faces.every(shut)))) return { id: `past${at}`, box: box(one('button[aria-label="Next"]') ?? one('button[aria-label="Event"]'), 20, 20) };
+    const no = mine ? trouble(e, L) : "";
+    if (gm && (no || (faces.length && faces.every(shut)))) return { id: `past${at}`, box: box(one('button[aria-label="Next"]') ?? one('button[aria-label="Event"]'), 20, 20), ...(no === "kw" ? { side: "l", say: "Not enough KW.", w: 260 } : {}) };
+    if (no) return null;
     const group = (label) => sec.querySelector(`[role="group"][aria-label="${label}"]`);
     if (e.interactionType === "wartime-efforts" && !S.sel.length) {
       if (n === 2 && mine && group("War")) return { id: `war${e.id}`, box: box(group("War")), side: "r", say: "The factions begrudgingly accept this if you're at war.", w: 300 };
@@ -391,7 +434,7 @@ export const kingdomTutorial = {
     L.event = v.is?.event;
     if (n || view.state.starting) this.watch(view);
     if (n !== 3) view.sawResearch = false;
-    view.wonFight = n === 2;
+    view.wonFight = n === 2 && foundFight();
     const joined = L.present.length > 0;
     return {
       facVis: n === 1 && !joined ? "hidden" : "visible",
@@ -420,10 +463,6 @@ export const kingdomTutorial = {
 /** The district that brings the first faction in. */
 export const firstDistrict = () => getBuildings().filter((b) => b.invitesFactionId && !b.requiresFactionId && !b.researchLocked && getFactions().some((f) => f.id === b.invitesFactionId && !f.present)).sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))[0] ?? null;
 
-/** Actions that turned out to have nowhere to be used, so the GM is shown
- *  the way past them. */
-const stuck = new Set();
-
 /** Hints over Foundry's own map. */
 export function mapTutorial(view, M, { spot, fits, hexPx }) {
   const n = lesson();
@@ -447,10 +486,10 @@ export function mapTutorial(view, M, { spot, fits, hexPx }) {
     const fight = n === 1 && S.found && getHiddenKinds().find((k) => k.id === S.found.kind)?.does === "fight";
     return r?.width && !view.fight ? stop({ id: "back", box: [(r.left + r.width / 2) / z, (r.top + r.height / 2) / z, r.width / z + 24, r.height / z + 24], ...(fight ? { say: "You'll fight this at the end of the Resolve stage.", w: 372 } : {}) }) : stop(null);
   }
-  const full = job === "explore" && M.scouted.size >= MAX_SCOUTED;
-  const nowhere = (full || !fits.length) && view.entryId && !(job === "build" && !S.lot) && !S.sent && !S.found && !S.ask && !S.into;
+  // only the hexes there's the money for
+  fits = fits.filter((k) => (priceOf(job, k, M, view.opts) ?? 0) <= M.kw);
+  const nowhere = view.entryId && !S.first && !S.sent && !S.found && !S.ask && !S.into && mapTrouble(job, view.entry);
   if (nowhere) {
-    stuck.add(view.entryId);
     const r = back?.getBoundingClientRect();
     const z = view.zoom || 1;
     return stop(r?.width ? { id: "back", box: [(r.left + r.width / 2) / z, (r.top + r.height / 2) / z, r.width / z + 24, r.height / z + 24] } : null);
